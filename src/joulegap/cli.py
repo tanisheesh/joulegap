@@ -68,6 +68,70 @@ def _compare(arguments: argparse.Namespace) -> int:
     return 0
 
 
+def _profile(arguments: argparse.Namespace) -> int:
+    from joulegap.profile.render import render  # noqa: PLC0415
+    from joulegap.profile.sampler import profile_script  # noqa: PLC0415
+
+    meter = open_meter(cores=False)
+    try:
+        profile = profile_script(
+            arguments.script, arguments.arguments, meter, arguments.interval / 1000
+        )
+    finally:
+        meter.close()
+    if meter.name == "fake":
+        print("FAKE METER: these are not measurements.\n")
+    print(render(profile, arguments.min_time / 1000))
+    return profile.exit_code
+
+
+def _experiment(arguments: argparse.Namespace) -> int:
+    from joulegap.experiment.execute import Settings, Study, execute, measurer, prepare  # noqa: PLC0415
+    from joulegap.runner import open_instruments  # noqa: PLC0415
+
+    settings = Settings(
+        blocks=arguments.runs,
+        target_s=arguments.seconds,
+        seed=arguments.seed,
+        max_background=arguments.max_background,
+        include_reduced=not arguments.skip_reduced,
+    )
+    study = Study(arguments.results / arguments.study, settings)
+    instruments = open_instruments()
+    try:
+        measure = measurer(instruments, settings)
+        prepare(study, measure, instruments.package.name)
+        execute(study, measure)
+    finally:
+        instruments.close()
+    print(f"Done. Next: joulegap report --study {arguments.study}")
+    return 0
+
+
+def _report(arguments: argparse.Namespace) -> int:
+    from joulegap.analysis.report import build_report, draw_validation_figure  # noqa: PLC0415
+
+    folder = arguments.results / arguments.study
+    summary = build_report(folder, arguments.figures, arguments.margin, arguments.seed)
+    validation = arguments.results / "validation.json"
+    if validation.exists():
+        draw_validation_figure(validation, arguments.figures)
+    if summary["meter"] == "fake":
+        print("FAKE METER: these are not measurements.\n")
+    for state, patterns in summary["verdicts"].items():
+        print(f"{state} power state")
+        for pattern, counts in patterns.items():
+            listed = ", ".join(f"{count} {verdict}" for verdict, count in counts.items())
+            print(f"  {pattern:<14} {listed}")
+    for method, result in summary["predictor"].items():
+        print(
+            f"{method}: {result['correct']}/{result['decided']} signs right, "
+            f"{result['divergences_found']}/{result['divergences']} divergences found"
+        )
+    print(f"Tables in {folder}, figures in {arguments.figures}")
+    return 0
+
+
 def _validate(arguments: argparse.Namespace) -> int:
     from joulegap.validate import validate  # noqa: PLC0415
 
@@ -127,6 +191,45 @@ def build_parser() -> argparse.ArgumentParser:
     validate.add_argument("--cooldown", type=float, default=5.0)
     validate.add_argument("--seed", type=int, default=1)
     validate.set_defaults(handler=_validate)
+
+    profile = commands.add_parser("profile", help="estimate energy per function of a script")
+    profile.add_argument("--interval", type=float, default=5.0, help="milliseconds per sample")
+    profile.add_argument(
+        "--min-time",
+        type=float,
+        default=100.0,
+        help="milliseconds a function must accumulate before it is reported",
+    )
+    profile.add_argument("script", type=Path)
+    profile.add_argument("arguments", nargs=argparse.REMAINDER)
+    profile.set_defaults(handler=_profile)
+
+    experiment = commands.add_parser("experiment", help="run or resume the full study")
+    experiment.add_argument("--study", default="main", help="name of the results folder")
+    experiment.add_argument("--runs", type=int, default=30, help="runs per configuration")
+    experiment.add_argument("--seconds", type=float, default=2.0, help="length of each run")
+    experiment.add_argument("--results", type=Path, default=Path("results"))
+    experiment.add_argument("--seed", type=int, default=1)
+    experiment.add_argument(
+        "--max-background",
+        type=float,
+        default=0.05,
+        help="share of CPU used by others above which a run is repeated",
+    )
+    experiment.add_argument(
+        "--skip-reduced",
+        action="store_true",
+        help="leave your power plan alone and skip the reduced processor limit",
+    )
+    experiment.set_defaults(handler=_experiment)
+
+    report = commands.add_parser("report", help="rebuild tables and figures from saved runs")
+    report.add_argument("--study", default="main")
+    report.add_argument("--results", type=Path, default=Path("results"))
+    report.add_argument("--figures", type=Path, default=Path("docs/figures"))
+    report.add_argument("--margin", type=float, default=0.05)
+    report.add_argument("--seed", type=int, default=1)
+    report.set_defaults(handler=_report)
 
     restore = commands.add_parser(
         "restore-power", help="put your power plan back after an interrupted experiment"

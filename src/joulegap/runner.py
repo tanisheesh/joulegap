@@ -13,7 +13,7 @@ from typing import IO
 
 import psutil
 
-from joulegap.meter import Energy, Meter, energy_between
+from joulegap.meter import Energy, Meter, energy_between, open_meter
 from joulegap.system import Sensors, background_share, cpu_snapshot, on_mains_power
 
 # Workloads must not start their own thread pools behind the experiment's back.
@@ -59,6 +59,11 @@ class Instruments:
         self.sensors.close()
 
 
+def open_instruments(choice: str | None = None) -> Instruments:
+    """Open everything a measured run needs."""
+    return Instruments(open_meter(choice, cores=False), open_meter(choice), Sensors())
+
+
 def _kill_tree(pid: int) -> None:
     try:
         process = psutil.Process(pid)
@@ -96,6 +101,15 @@ def _expect(stream: IO[str], word: str, fields: int) -> list[str]:
     if len(parts) != fields + 1 or parts[0] != word:
         raise RunError(f"expected {word} from the workload, got '{' '.join(parts)}'")
     return parts[1:]
+
+
+def _last_words(process: subprocess.Popen[str]) -> str:
+    """What a broken workload wrote to stderr, stopping it first if it is still running."""
+    try:
+        process.wait(2)
+    except subprocess.TimeoutExpired:
+        _kill_tree(process.pid)
+    return process.stderr.read().strip() if process.stderr else ""
 
 
 def _cpu_seconds(process: psutil.Process) -> float:
@@ -141,7 +155,7 @@ def measure_region(
         except (RunError, OSError, ValueError, psutil.Error) as error:
             if expired.is_set():
                 raise RunError(f"timed out after {timeout_s:g} s") from error
-            detail = process.stderr.read().strip() if process.poll() is not None else ""
+            detail = _last_words(process)
             raise RunError(detail or str(error)) from error
     if process.returncode != 0:
         raise RunError(f"workload exited with code {process.returncode}")
@@ -191,3 +205,28 @@ def measure_command(command: Sequence[str], meter: Meter, timeout_s: float) -> C
         process.wait()
     elapsed = time.perf_counter() - start
     return CommandRun(elapsed, energy_between(meter.channels, before, meter.read()), exit_code)
+
+
+def measure_idle(instruments: Instruments, seconds: float) -> Measurement:
+    """Measure the machine while we do nothing."""
+    temperature_before, _ = instruments.sensors.sample()
+    full_before, cpu_before = instruments.full.read(), cpu_snapshot()
+    before, start = instruments.package.read(), time.perf_counter()
+    time.sleep(seconds)
+    elapsed, after = time.perf_counter() - start, instruments.package.read()
+    cpu_after, full_after = cpu_snapshot(), instruments.full.read()
+    temperature_after, clock = instruments.sensors.sample()
+    package = energy_between(instruments.package.channels, before, after)
+    cores = energy_between(instruments.full.channels, full_before, full_after)
+    return Measurement(
+        time_s=elapsed,
+        energy_j=package.package_j,
+        power_w=package.package_w,
+        cores_j=cores.cores_j,
+        cpu_s=0.0,
+        background=background_share(cpu_before, cpu_after),
+        on_mains=on_mains_power(),
+        temperature_before_c=temperature_before,
+        temperature_after_c=temperature_after,
+        clock_pct=clock,
+    )

@@ -26,8 +26,8 @@ class LinuxPowercapMeter:
 
     name = "linux-powercap"
 
-    def __init__(self, root: Path = POWERCAP_ROOT) -> None:
-        zones = sorted(p for p in root.glob("intel-rapl:*") if (p / "energy_uj").exists())
+    def __init__(self, root: Path = POWERCAP_ROOT, pattern: str = "intel-rapl:*") -> None:
+        zones = sorted(p for p in root.glob(pattern) if (p / "energy_uj").exists())
         if not zones:
             raise MeterError(f"no RAPL zones under {root} (virtual machines and WSL2 have none)")
         self._files: list[Path] = []
