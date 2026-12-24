@@ -1,0 +1,27 @@
+{
+  "title": "joulegap: when faster code saves energy and when it does not",
+  "description": "A tool and a dataset. joulegap measures time, power and energy of paired program variants on one laptop, tests whether energy follows time, and evaluates a simple predictor of the energy change on held-out workloads.",
+  "upload_type": "software",
+  "access_right": "open",
+  "license": "GPL-3.0-or-later",
+  "creators": [
+    {
+      "name": "Poddar, Tanish",
+      "orcid": "0009-0008-3809-4192"
+    }
+  ],
+  "keywords": [
+    "energy efficiency",
+    "green software",
+    "RAPL",
+    "performance engineering",
+    "reproducibility"
+  ],
+  "related_identifiers": [
+    {
+      "identifier": "https://github.com/tanisheesh/joulegap",
+      "relation": "isSupplementTo",
+      "scheme": "url"
+    }
+  ]
+}
