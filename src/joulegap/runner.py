@@ -1,0 +1,193 @@
+"""Run one piece of work and measure its time, energy and surroundings."""
+
+from __future__ import annotations
+
+import os
+import subprocess
+import threading
+import time
+from collections.abc import Iterator, Sequence
+from contextlib import contextmanager
+from dataclasses import dataclass
+from typing import IO
+
+import psutil
+
+from joulegap.meter import Energy, Meter, energy_between
+from joulegap.system import Sensors, background_share, cpu_snapshot, on_mains_power
+
+# Workloads must not start their own thread pools behind the experiment's back.
+SINGLE_THREADED_MATH = {
+    "OPENBLAS_NUM_THREADS": "1",
+    "MKL_NUM_THREADS": "1",
+    "OMP_NUM_THREADS": "1",
+}
+
+
+class RunError(RuntimeError):
+    """The workload failed, timed out or broke the handshake."""
+
+
+@dataclass(frozen=True)
+class Measurement:
+    """One measured run. Energy is for the whole package, with nothing subtracted."""
+
+    time_s: float
+    energy_j: float
+    power_w: float
+    cores_j: tuple[float, ...]
+    cpu_s: float
+    background: float
+    on_mains: bool
+    temperature_before_c: float | None
+    temperature_after_c: float | None
+    clock_pct: float | None
+    checksum: int | None = None
+
+
+@dataclass
+class Instruments:
+    """The meters used for a run: a quick one for the window and a full one for the cores."""
+
+    package: Meter
+    full: Meter
+    sensors: Sensors
+
+    def close(self) -> None:
+        self.package.close()
+        self.full.close()
+        self.sensors.close()
+
+
+def _kill_tree(pid: int) -> None:
+    try:
+        process = psutil.Process(pid)
+        family = [*process.children(recursive=True), process]
+    except psutil.NoSuchProcess:
+        return
+    for member in family:
+        try:
+            member.kill()
+        except psutil.NoSuchProcess:
+            continue
+
+
+@contextmanager
+def _deadline(process: subprocess.Popen[str], timeout_s: float) -> Iterator[threading.Event]:
+    """Kill the process and its children if the block outlasts the timeout."""
+    expired = threading.Event()
+
+    def expire() -> None:
+        expired.set()
+        _kill_tree(process.pid)
+
+    timer = threading.Timer(timeout_s, expire)
+    timer.start()
+    try:
+        yield expired
+    finally:
+        timer.cancel()
+        _kill_tree(process.pid)
+        process.wait()
+
+
+def _expect(stream: IO[str], word: str, fields: int) -> list[str]:
+    parts = stream.readline().split()
+    if len(parts) != fields + 1 or parts[0] != word:
+        raise RunError(f"expected {word} from the workload, got '{' '.join(parts)}'")
+    return parts[1:]
+
+
+def _cpu_seconds(process: psutil.Process) -> float:
+    times = process.cpu_times()
+    return float(times.user + times.system)
+
+
+def measure_region(
+    command: Sequence[str], instruments: Instruments, timeout_s: float = 60.0
+) -> Measurement:
+    """Measure the region a workload marks with the READY / GO / DONE handshake."""
+    environment = {**os.environ, **SINGLE_THREADED_MATH}
+    process = subprocess.Popen(
+        command,
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+        env=environment,
+    )
+    assert process.stdin is not None
+    assert process.stdout is not None
+    assert process.stderr is not None
+    with _deadline(process, timeout_s) as expired:
+        try:
+            (pid,) = _expect(process.stdout, "READY", 1)
+            worker = psutil.Process(int(pid))
+            temperature_before, _ = instruments.sensors.sample()
+            full_before = instruments.full.read()
+            cpu_before, own_before = cpu_snapshot(), _cpu_seconds(worker)
+            before = instruments.package.read()
+            process.stdin.write("GO\n")
+            process.stdin.flush()
+            elapsed_ns, child_cpu_ns = _expect(process.stdout, "DONE", 2)
+            after = instruments.package.read()
+            own_after, cpu_after = _cpu_seconds(worker), cpu_snapshot()
+            full_after = instruments.full.read()
+            temperature_after, clock = instruments.sensors.sample()
+            process.stdin.write("\n")
+            process.stdin.flush()
+            (checksum,) = _expect(process.stdout, "SUM", 1)
+            process.wait()
+        except (RunError, OSError, ValueError, psutil.Error) as error:
+            if expired.is_set():
+                raise RunError(f"timed out after {timeout_s:g} s") from error
+            detail = process.stderr.read().strip() if process.poll() is not None else ""
+            raise RunError(detail or str(error)) from error
+    if process.returncode != 0:
+        raise RunError(f"workload exited with code {process.returncode}")
+    package = energy_between(instruments.package.channels, before, after)
+    cores = energy_between(instruments.full.channels, full_before, full_after)
+    cpu_s = own_after - own_before + int(child_cpu_ns) / 1e9
+    return Measurement(
+        time_s=int(elapsed_ns) / 1e9,
+        energy_j=package.package_j,
+        power_w=package.package_w,
+        cores_j=cores.cores_j,
+        cpu_s=cpu_s,
+        background=background_share(cpu_before, cpu_after, cpu_s),
+        on_mains=on_mains_power(),
+        temperature_before_c=temperature_before,
+        temperature_after_c=temperature_after,
+        clock_pct=clock,
+        checksum=int(checksum),
+    )
+
+
+@dataclass(frozen=True)
+class CommandRun:
+    """A whole process measured from launch to exit."""
+
+    time_s: float
+    energy: Energy
+    exit_code: int
+
+
+def measure_command(command: Sequence[str], meter: Meter, timeout_s: float) -> CommandRun:
+    """Measure a command from launch to exit, discarding its output."""
+    before = meter.read()
+    start = time.perf_counter()
+    try:
+        process = subprocess.Popen(
+            command, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+        )
+    except OSError as error:
+        raise RunError(f"cannot start '{command[0]}': {error.strerror}") from error
+    try:
+        exit_code = process.wait(timeout_s)
+    except subprocess.TimeoutExpired as error:
+        raise RunError(f"timed out after {timeout_s:g} s") from error
+    finally:
+        _kill_tree(process.pid)
+        process.wait()
+    elapsed = time.perf_counter() - start
+    return CommandRun(elapsed, energy_between(meter.channels, before, meter.read()), exit_code)
