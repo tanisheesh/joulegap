@@ -1,0 +1,22 @@
+[package]
+name = "joulegap-kernels"
+version = "1.0.0"
+edition = "2024"
+license = "GPL-3.0-or-later"
+description = "Controlled workloads for joulegap"
+publish = false
+
+[lib]
+name = "joulegap_kernels"
+
+[[bin]]
+name = "joulegap-kernels"
+path = "src/main.rs"
+
+[dependencies]
+core_affinity = "0.8"
+
+[profile.release]
+codegen-units = 1
+lto = true
+debug = false
