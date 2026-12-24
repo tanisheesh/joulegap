@@ -1,0 +1,68 @@
+# ╔══════════════════════════════════════════════════════════════════════╗
+# ║  TANISH'S SETUP TOOLKIT · tanisheesh.in                              ║
+# ║  PR auto-labeler config. Goes to: <repo>/.github/labeler.yml         ║
+# ║  Works with actions/labeler@v7.                                      ║
+# ╚══════════════════════════════════════════════════════════════════════╝
+
+changed-files-labels-limit: 6
+
+meter:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "src/joulegap/meter/**"
+          - "src/joulegap/runner.py"
+          - "src/joulegap/power_plan.py"
+
+analysis:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "src/joulegap/analysis/**"
+          - "src/joulegap/stats.py"
+
+workloads:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "rust/**"
+          - "src/joulegap/workloads/**"
+
+results:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "results/**"
+
+tests:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "**/tests/**"
+          - "**/test/**"
+          - "**/e2e/**"
+          - "**/__tests__/**"
+          - "**/*.spec.*"
+          - "**/*.test.*"
+
+docs:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "docs/**"
+          - "*.md"
+
+ci:
+  - changed-files:
+      - any-glob-to-any-file:
+          - ".github/**"
+
+security:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "SECURITY.md"
+          - ".github/workflows/codeql.yml"
+          - ".github/workflows/secret-scan.yml"
+          - ".github/workflows/dependency-review.yml"
+
+# ──────────────────────────────────────────────────────────────────────────
+#  Tanish Poddar
+#  Website   https://tanisheesh.in
+#  LinkedIn  https://linkedin.com/in/tanisheesh
+#  GitHub    https://github.com/tanisheesh
+#  Email     hi@tanisheesh.in
+# ──────────────────────────────────────────────────────────────────────────
