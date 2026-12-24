@@ -1,0 +1,149 @@
+"""The whole analysis on a synthetic study whose right answers are known."""
+
+from __future__ import annotations
+
+import json
+import math
+import random
+from dataclasses import asdict
+from pathlib import Path
+
+import pytest
+
+from joulegap.analysis.load import idle_power, load_attempts, load_study, usable
+from joulegap.analysis.outcomes import Outcome, compare_all
+from joulegap.analysis.power_limit import limit_effect, match_states
+from joulegap.analysis.predictor import PowerCurve, fit_curve, score
+from joulegap.analysis.report import build_report
+from joulegap.experiment.catalog import DEFAULT_STATE, REDUCED_STATE, Config, configs, variant_of
+from joulegap.experiment.execute import Settings
+from joulegap.experiment.schedule import plan
+from joulegap.experiment.store import write_json
+from joulegap.stats import Verdict
+
+IDLE_W = 4.0
+
+
+def simulated(config: Config, state: str) -> tuple[float, float, float]:
+    """Time per unit, power and busy CPUs of a made-up machine.
+
+    `mandel` scales perfectly, `triad` not at all, and spinning keeps one CPU busy.
+    """
+    if config.workload == "idle":
+        return 1.0, IDLE_W, 0.0
+    workers = variant_of(config).workers
+    busy = float(workers)
+    time_s = 1.0 if config.workload == "triad" else 1.0 / workers
+    if config.variant == "block":
+        busy, time_s = 0.05, 1.3
+    elif config.variant in ("numpy", "sse2", "avx2", "row", "blocked", "reuse"):
+        time_s = 0.4
+    span = 14.0 if state == DEFAULT_STATE else 7.0
+    return time_s, IDLE_W + span * (1 - math.exp(-busy / 3)), busy
+
+
+@pytest.fixture(scope="module")
+def study(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    folder = tmp_path_factory.mktemp("results") / "synthetic"
+    write_json(folder / "study.json", {"settings": asdict(Settings(5, 1)), "meter": "fake"})
+    rng = random.Random(4)
+    design = {DEFAULT_STATE: configs(), REDUCED_STATE: configs(REDUCED_STATE)}
+    lines = []
+    for segment in plan(dict(design), 5, seed=1):
+        for run in segment.runs:
+            time_s, power, busy = simulated(run.config, run.state)
+            time_s *= math.exp(rng.gauss(0, 0.005))
+            power *= math.exp(rng.gauss(0, 0.005))
+            lines.append(
+                {
+                    "key": run.key,
+                    "block": run.block,
+                    "state": run.state,
+                    **asdict(run.config),
+                    "units": 2,
+                    "attempt": 1,
+                    "status": "ok",
+                    "time_s": 2 * time_s,
+                    "energy_j": 2 * time_s * power,
+                    "power_w": power,
+                    "cpu_s": 2 * time_s * busy,
+                    "background": 0.01,
+                    "clock_pct": 150.0,
+                    "checksum": 2**63 + 5,
+                }
+            )
+    lines.append({**lines[-1], "status": "disturbed", "energy_j": 1e9})
+    (folder / "runs.jsonl").write_text("".join(json.dumps(line) + "\n" for line in lines))
+    return folder
+
+
+@pytest.fixture(scope="module")
+def outcomes(study: Path) -> list[Outcome]:
+    runs = usable(load_attempts(study))
+    return [o for s in (DEFAULT_STATE, REDUCED_STATE) for o in compare_all(runs, s, 0.05, seed=1)]
+
+
+def find(outcomes: list[Outcome], label: str, state: str = DEFAULT_STATE) -> Outcome:
+    return next(o for o in outcomes if o.label == label and o.state == state)
+
+
+def test_warm_up_and_disturbed_runs_are_left_out(study: Path) -> None:
+    attempts = load_attempts(study)
+    kept = usable(attempts)
+    assert kept["block"].min() == 1
+    assert kept["energy_j"].max() < 1e6  # type: ignore[operator]
+    assert len(attempts) > len(kept)
+    assert idle_power(kept, DEFAULT_STATE) == pytest.approx(IDLE_W, rel=0.02)
+
+
+def test_known_cases_get_the_right_verdict(outcomes: list[Outcome]) -> None:
+    assert find(outcomes, "mandel w1→w6 large").verdict == Verdict.AGREES
+    assert find(outcomes, "triad w1→w6 large").verdict == Verdict.NO_SPEEDUP
+    assert find(outcomes, "poll block→spin small").verdict == Verdict.DIVERGES
+    row = find(outcomes, "matsum column→row small")
+    assert row.verdict == Verdict.AGREES
+    assert row.energy_follows_time
+
+
+def test_energy_ratio_is_power_ratio_over_speedup(outcomes: list[Outcome]) -> None:
+    for outcome in outcomes:
+        expected = outcome.power.value / outcome.speedup
+        assert outcome.energy.value == pytest.approx(expected, rel=1e-6)
+
+
+def test_power_limit_effect_has_the_simulated_sign(outcomes: list[Outcome]) -> None:
+    matched = match_states(outcomes)
+    assert len(matched) == 33
+    assert limit_effect(matched, seed=1).power_change < 0
+    with pytest.raises(ValueError, match="both power states"):
+        limit_effect([], seed=1)
+
+
+def test_curve_fit_recovers_its_parameters() -> None:
+    truth = PowerCurve(5.0, 12.0, 2.5)
+    busy = [0.1, 1, 2, 4, 6, 12]
+    fitted = fit_curve(busy, [truth.power(n) for n in busy], 5.0)
+    assert fitted.span_w == pytest.approx(12, rel=1e-3)
+    assert fitted.scale == pytest.approx(2.5, rel=1e-3)
+    with pytest.raises(ValueError, match="three"):
+        fit_curve([1, 2], [3, 4], 5.0)
+
+
+def test_report_writes_everything_and_model_beats_baseline(study: Path, tmp_path: Path) -> None:
+    summary = build_report(study, tmp_path / "figures", 0.05, seed=1)
+    for name in ("runs.parquet", "comparisons.csv", "predictions.csv", "summary.json"):
+        assert (study / name).stat().st_size > 0
+    for name in ("map.png", "predictor.png", "power-limit.png"):
+        assert (tmp_path / "figures" / name).stat().st_size > 0
+    model, baseline = summary["predictor"]["model"], summary["predictor"]["baseline"]
+    assert baseline["divergences_found"] == 0 < baseline["divergences"]
+    assert model["accuracy"] > baseline["accuracy"]
+
+
+def test_missing_study_and_unknown_method_are_errors(tmp_path: Path) -> None:
+    with pytest.raises(ValueError, match="no study"):
+        load_study(tmp_path)
+    with pytest.raises(ValueError, match="no runs"):
+        load_attempts(tmp_path)
+    with pytest.raises(ValueError, match="unknown method"):
+        score([], "guess")

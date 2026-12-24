@@ -1,0 +1,176 @@
+"""Design, order, storage and resuming, without real workloads."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+
+from joulegap.experiment.calibrate import calibrate
+from joulegap.experiment.catalog import (
+    BY_NAME,
+    DEFAULT_STATE,
+    REDUCED_STATE,
+    Config,
+    configs,
+    kernels_binary,
+    pairs,
+    variant_of,
+)
+from joulegap.experiment.execute import Settings, Study, execute, finished_attempts, prepare
+from joulegap.experiment.schedule import IDLE, plan
+from joulegap.experiment.store import RunStore
+from joulegap.runner import Measurement, RunError
+
+QUICK = Settings(
+    blocks=2, seed=3, target_s=0.01, cooldown_s=0, settle_s=0, attempts=2, include_reduced=False
+)
+
+
+def measurement(background: float = 0.0, time_s: float = 1.0) -> Measurement:
+    return Measurement(
+        time_s=time_s,
+        energy_j=10.0,
+        power_w=10.0,
+        cores_j=(1.0,),
+        cpu_s=time_s,
+        background=background,
+        on_mains=True,
+        temperature_before_c=None,
+        temperature_after_c=None,
+        clock_pct=None,
+        checksum=1,
+    )
+
+
+def test_all_six_patterns_have_pairs_that_exist() -> None:
+    found = pairs()
+    assert {pair.pattern for pair in found} == {
+        "parallelism",
+        "smt",
+        "waiting",
+        "vectorisation",
+        "access order",
+        "allocation",
+    }
+    for pair in found:
+        labels = {variant.label for variant in BY_NAME[pair.workload].variants}
+        assert {pair.baseline, pair.variant} <= labels
+
+
+def test_reduced_state_is_a_subset() -> None:
+    assert set(configs(REDUCED_STATE)) < set(configs(DEFAULT_STATE))
+    with pytest.raises(ValueError, match="unknown power state"):
+        configs("turbo")
+
+
+def test_unknown_variant_is_an_error() -> None:
+    with pytest.raises(ValueError, match="no variant"):
+        variant_of(Config("dot", "avx512", "small"))
+
+
+def test_missing_kernels_say_how_to_build(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    monkeypatch.setenv("JOULEGAP_KERNELS", str(tmp_path / "absent"))
+    with pytest.raises(ValueError, match="cargo build"):
+        kernels_binary()
+
+
+def test_plan_is_repeatable_and_complete() -> None:
+    design = {DEFAULT_STATE: configs()}
+    first, second = plan(dict(design), 3, seed=1), plan(dict(design), 3, seed=1)
+    assert first == second != plan(dict(design), 3, seed=2)
+    assert [segment.block for segment in first] == [0, 1, 2, 3]
+    for segment in first:
+        assert {run.config for run in segment.runs} == {*configs(), IDLE}
+    assert first[1].runs != first[2].runs
+
+
+def test_plan_rejects_empty_studies() -> None:
+    with pytest.raises(ValueError, match="at least one block"):
+        plan({DEFAULT_STATE: configs()}, 0, seed=1)
+    with pytest.raises(ValueError, match="default"):
+        plan({REDUCED_STATE: configs(REDUCED_STATE)}, 1, seed=1)
+
+
+def test_store_survives_a_line_cut_short(tmp_path: Path) -> None:
+    store = RunStore(tmp_path / "runs.jsonl")
+    assert list(store.records()) == []
+    store.append({"key": "a"})
+    with store.path.open("a", encoding="utf-8") as file:
+        file.write('{"key": "b", "tim')
+    store.append({"key": "c"})
+    assert [record["key"] for record in store.records()] == ["a", "c"]
+
+
+def test_calibration_hits_the_target() -> None:
+    assert calibrate(lambda units: units * 1e-4, 2.0) == pytest.approx(20_000, rel=0.01)
+
+
+def test_calibration_never_goes_below_one_unit() -> None:
+    assert calibrate(lambda units: units * 9.0, 2.0) == 1
+    with pytest.raises(ValueError, match="positive"):
+        calibrate(lambda units: 1.0, 0)
+
+
+def study_in(tmp_path: Path, settings: Settings = QUICK) -> Study:
+    study = Study(tmp_path / "study", settings)
+    prepare(study, lambda _config, units: measurement(time_s=units * 0.01), "fake")
+    return study
+
+
+def test_interrupted_study_resumes_without_repeats(tmp_path: Path) -> None:
+    study = study_in(tmp_path)
+    calls = 0
+
+    def stops_early(_config: Config, _units: int) -> Measurement:
+        nonlocal calls
+        calls += 1
+        if calls > 50:
+            raise KeyboardInterrupt
+        return measurement()
+
+    with pytest.raises(KeyboardInterrupt):
+        execute(study, stops_early)
+    assert len(list(study.store.records())) == 50
+
+    execute(study_in(tmp_path), lambda _config, _units: measurement())
+    keys = [record["key"] for record in study.store.records()]
+    assert len(keys) == len(set(keys)) == 3 * (len(configs()) + 1)
+
+
+def test_disturbed_runs_repeat_and_stay_on_record(tmp_path: Path) -> None:
+    study = study_in(tmp_path)
+    seen: set[str] = set()
+
+    def first_try_is_noisy(config: Config, _units: int) -> Measurement:
+        noisy = config.workload == "dot" and config.key not in seen
+        seen.add(config.key)
+        return measurement(background=0.5 if noisy else 0.0)
+
+    execute(study, first_try_is_noisy)
+    records = [r for r in study.store.records() if r["workload"] == "dot"]
+    assert sum(r["status"] == "disturbed" for r in records) == 9
+    assert sum(r["status"] == "ok" for r in records) == 27
+
+
+def test_failures_are_recorded_and_given_up_after_the_last_attempt(tmp_path: Path) -> None:
+    study = study_in(tmp_path)
+
+    def broken(config: Config, _units: int) -> Measurement:
+        if config.workload == "lock":
+            raise RunError("timed out")
+        return measurement()
+
+    execute(study, broken)
+    failed = [r for r in study.store.records() if r["status"] == "failed"]
+    assert len(failed) == 3 * 15 * QUICK.attempts
+    assert failed[0]["error"] == "timed out"
+    done, _ = finished_attempts(study)
+    assert len(done) == 3 * (len(configs()) + 1)
+
+
+def test_changed_settings_are_refused(tmp_path: Path) -> None:
+    study_in(tmp_path)
+    changed = Settings(blocks=9, seed=3, include_reduced=False)
+    with pytest.raises(ValueError, match="different settings"):
+        study_in(tmp_path, changed)
