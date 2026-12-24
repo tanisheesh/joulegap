@@ -70,8 +70,8 @@ def bootstrap_interval(logs: Array, seed: int, confidence: float = 0.95) -> tupl
 
 
 def _t_test(logs: Array, centre: float, side: Side) -> float:
-    if np.ptp(logs) == 0:
-        # A constant sample has no spread, so the comparison is exact.
+    if np.ptp(logs) < 1e-12:
+        # Without spread beyond rounding error, the comparison is exact.
         mean = float(logs[0])
         holds = {"two-sided": mean != centre, "greater": mean > centre, "less": mean < centre}
         return 0.0 if holds[side] else 1.0
