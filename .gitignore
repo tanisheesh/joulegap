@@ -1,0 +1,29 @@
+# Local-only working notes
+prompt.md
+PROGRESS.md
+
+# Environment files
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.coverage
+dist/
+*.egg-info/
+
+# Rust
+target/
+
+# Tooling
+brag-output/
+*.log
+
+# Scratch output of ad-hoc runs (published results live in results/)
+/scratch/
