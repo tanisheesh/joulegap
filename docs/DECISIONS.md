@@ -88,7 +88,7 @@ Choices that shape the results, with what was given up. Numbers without a source
 
 ## ADR-06: A two-parameter power curve as the predictor
 
-**Context:** The predictor must work without an energy meter and must be tested on workloads it has not seen. There are only 13 workloads.
+**Context:** The predictor must work without an energy meter and must be tested on workloads it has not seen. There are only 13 workloads, and some are the same kernel in two languages.
 
 | Option | Parameters | Risk of overfitting | Verdict |
 |---|---|---|---|
@@ -96,7 +96,7 @@ Choices that shape the results, with what was given up. Numbers without a source
 | Regression on many counters | Many | High with 13 workloads | ❌ Rejected |
 | Large language model | Unknown | Not testable at this size, and not asked for by the research plan | ❌ Rejected |
 
-**Decision & Reason:** Speedup and busy CPUs are available in any profiler. The curve is fitted on all workloads except the one being predicted. The baseline to beat is "energy follows time".
+**Decision & Reason:** Speedup and busy CPUs are available in any profiler. The curve is fitted without the kernel being predicted, in either language. The baseline to beat is "energy follows time".
 
 **Tradeoff Accepted:** It cannot see effects that change power at the same CPU use, such as wide vector instructions.
 

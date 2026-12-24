@@ -21,6 +21,7 @@ from numpy.typing import NDArray
 from scipy import optimize
 
 from joulegap.analysis.outcomes import Outcome
+from joulegap.experiment.catalog import BY_NAME
 from joulegap.stats import Verdict
 
 Array = NDArray[np.float64]
@@ -79,16 +80,24 @@ def _oriented(value: float, *, flip: bool) -> float:
     return 1 / value if flip else value
 
 
-def leave_one_workload_out(
+def _kernel(workload: str) -> str:
+    return BY_NAME[workload].kernel
+
+
+def leave_one_kernel_out(
     outcomes: Sequence[Outcome], points: Sequence[Point], idle_w: float
 ) -> list[Prediction]:
-    """Predict each workload with a curve fitted on all the others."""
+    """Predict each kernel's workloads with a curve fitted on all other kernels.
+
+    Some kernels exist in Rust and in Python. Both are held out together, because one would
+    give away the behaviour of the other.
+    """
     predictions = []
-    for held_out in dict.fromkeys(outcome.pair.workload for outcome in outcomes):
-        training = [point for point in points if point.workload != held_out]
+    for held_out in dict.fromkeys(_kernel(outcome.pair.workload) for outcome in outcomes):
+        training = [point for point in points if _kernel(point.workload) != held_out]
         curve = fit_curve([p.busy_cpus for p in training], [p.power_w for p in training], idle_w)
         for outcome in outcomes:
-            if outcome.pair.workload != held_out:
+            if _kernel(outcome.pair.workload) != held_out:
                 continue
             before, after = outcome.busy_cpus
             slower = outcome.speedup < 1

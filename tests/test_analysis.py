@@ -13,7 +13,13 @@ import pytest
 from joulegap.analysis.load import idle_power, load_attempts, load_study, usable
 from joulegap.analysis.outcomes import Outcome, compare_all
 from joulegap.analysis.power_limit import limit_effect, match_states
-from joulegap.analysis.predictor import PowerCurve, fit_curve, score
+from joulegap.analysis.predictor import (
+    Point,
+    PowerCurve,
+    fit_curve,
+    leave_one_kernel_out,
+    score,
+)
 from joulegap.analysis.report import build_report
 from joulegap.experiment.catalog import DEFAULT_STATE, REDUCED_STATE, Config, configs, variant_of
 from joulegap.experiment.execute import Settings
@@ -138,6 +144,17 @@ def test_report_writes_everything_and_model_beats_baseline(study: Path, tmp_path
     model, baseline = summary["predictor"]["model"], summary["predictor"]["baseline"]
     assert baseline["divergences_found"] == 0 < baseline["divergences"]
     assert model["accuracy"] > baseline["accuracy"]
+
+
+def test_the_python_twin_of_a_held_out_kernel_is_held_out_too(outcomes: list[Outcome]) -> None:
+    poll = [find(outcomes, "poll block→spin medium")]
+    others = [Point("mandel", n, 5 + 12 * (1 - math.exp(-n))) for n in (1.0, 2.0, 4.0, 6.0)]
+
+    def predicted(twin_power: float) -> float:
+        points = [*others, Point("poll_py", 1.0, twin_power)]
+        return leave_one_kernel_out(poll, points, idle_w=5.0)[0].model
+
+    assert predicted(6.0) == predicted(60.0)
 
 
 def test_missing_study_and_unknown_method_are_errors(tmp_path: Path) -> None:

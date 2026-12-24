@@ -106,7 +106,7 @@ The plan depends only on the design and the seed. After an interruption the same
 
 - Ratios are geometric means of paired per-block ratios with 95% bootstrap intervals.
 - A verdict needs a corrected test. Equivalence means that the ratio is shown to be within the margin.
-- The predictor models package power as a curve that rises with busy CPUs and levels off. It is fitted without the workload it predicts.
+- The predictor models package power as a curve that rises with busy CPUs and levels off. It is fitted without the kernel it predicts, in either language.
 
 ---
 

@@ -15,7 +15,7 @@ from joulegap.analysis import figures
 from joulegap.analysis.load import exclusions, idle_power, load_attempts, load_study, usable
 from joulegap.analysis.outcomes import Outcome, compare_all, in_state, to_frame
 from joulegap.analysis.power_limit import limit_effect, match_states
-from joulegap.analysis.predictor import Point, Prediction, leave_one_workload_out, score
+from joulegap.analysis.predictor import Point, Prediction, leave_one_kernel_out, score
 from joulegap.experiment.catalog import DEFAULT_STATE
 from joulegap.experiment.store import write_json
 
@@ -91,7 +91,7 @@ def build_report(folder: Path, figure_folder: Path, margin: float, seed: int) ->
 
     default = in_state(outcomes)
     idle_w = idle_power(runs, DEFAULT_STATE)
-    predictions = leave_one_workload_out(default, power_points(runs, DEFAULT_STATE), idle_w)
+    predictions = leave_one_kernel_out(default, power_points(runs, DEFAULT_STATE), idle_w)
     _predictions_frame(predictions).write_csv(folder / "predictions.csv", float_precision=5)
     figures.draw_map(default, figure_folder / "map.png")
     figures.draw_predictor(predictions, figure_folder / "predictor.png")
