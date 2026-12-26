@@ -66,8 +66,7 @@ The main run has not been made yet, so there are no results to report.
 ## Live stats
 
 <p align="center">
-  <a href="https://github.com/tanisheesh/joulegap/blob/repo-traffic/history.json"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Ftanisheesh%2Fjoulegap%2Frepo-traffic%2Fbadges%2Fviews.json&style=flat-square" alt="Views"></a>
-  <a href="https://github.com/tanisheesh/joulegap/blob/repo-traffic/history.json"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Ftanisheesh%2Fjoulegap%2Frepo-traffic%2Fbadges%2Fvisitors.json&style=flat-square" alt="Unique visitors (14 days)"></a>
+  <img src="https://komarev.com/ghpvc/?username=tanisheesh-joulegap&style=flat-square&color=06b6d4&label=views" alt="Views">
   <a href="https://github.com/tanisheesh/joulegap/graphs/commit-activity"><img src="https://img.shields.io/github/commit-activity/m/tanisheesh/joulegap?style=flat-square&label=commits&color=2563EB" alt="Commits per month"></a>
 </p>
 
