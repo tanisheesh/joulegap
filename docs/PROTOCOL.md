@@ -1,6 +1,6 @@
 # Study Protocol
 
-**Status: draft.** The rules below were written before any run on a quiet machine. The pilot sets the values marked *(pilot)*. This file is then committed as final before the main run starts. Any later change is listed in section 9 with its reason.
+**Status: final, 2026-12-28.** This version was committed before the main run started. A pilot set the number of runs, confirmed the margin and changed one exclusion rule, as described in section 9. Any later change is listed in section 10 with its reason.
 
 ---
 
@@ -24,6 +24,8 @@ The study starts only if both hold on a quiet, plugged-in machine:
 1. `joulegap doctor` passes: background CPU at most 5%, variation of five reference runs at most 5%, at least 50 counter updates per second.
 2. `joulegap validate` passes: no idle repeat overlaps a loaded one, median idle power is at most 60% of full-load power, and repeats at each level vary by at most 10%.
 
+On 2026-12-28 `doctor` failed once because the reference runs varied by 5.3%. A second attempt passed with 4.4%. The limit was not changed. `validate` then passed, with its data in `results/validation.json`.
+
 ---
 
 ## 3. Workloads
@@ -46,19 +48,20 @@ Names ending in `_py` are Python, the rest are Rust. Each runs at three sizes. T
 - **Work:** unit counts are calibrated so that a run takes about 2 s. Time and energy are reported per unit.
 - **Order:** every block holds each configuration once in random order, with an idle sample in each power state. The seed is 1.
 - **Warm-up:** the first block is run and discarded.
-- **Runs:** 30 blocks after the warm-up *(pilot)*.
+- **Runs:** 30 blocks after the warm-up.
 - **Cooldown:** 1 s before every run, 5 s after a change of power state.
+- **Quiet start:** the CPU use of the whole machine is measured during the cooldown. If it is above 5%, the run waits for another second, up to ten times.
 - **Power states:** *default* is the laptop's active plan as found. *Reduced* is a temporary copy of it with the maximum processor state at 99%, which turns boost off.
-- **Recorded for every run:** time, package energy, core energy, CPU time, background CPU, mains power, temperature before and after, processor performance.
+- **Recorded for every run:** time, package energy, core energy, CPU time, background CPU before and during the run, mains power, temperature before and after, processor performance.
 
 ---
 
 ## 5. Exclusions
 
-- A run is *disturbed* if other programs used more than 5% of the CPU during it, or if the laptop was on battery. It is repeated at the end of its segment.
+- A run is *disturbed* if the machine was still busier than 5% after the last check before it, or if the laptop was on battery. It is repeated at the end of its segment.
 - A run is *failed* if the workload crashed or took longer than 60 s. It is repeated in the same way.
 - After three attempts a configuration is left without a run in that block. The comparison then uses the remaining blocks.
-- No run is removed for having an unusual time or energy value.
+- No run is removed for having an unusual time or energy value, or for background CPU during the run. That CPU use depends on the workload itself (section 9).
 - All attempts stay in the log, and the report counts them.
 
 ---
@@ -68,7 +71,7 @@ Names ending in `_py` are Python, the rest are Rust. Each runs at three sizes. T
 - **Main measure:** total package energy per unit of work. Nothing is subtracted. Energy minus idle power times time is reported as a second, labelled measure.
 - **Ratios:** variant over baseline, paired by block, as geometric means with 95% percentile bootstrap intervals (10,000 resamples).
 - **Tests:** a two-sided t-test on the log ratios for a difference, and two one-sided tests for equivalence.
-- **Margin:** 5% *(pilot)*.
+- **Margin:** 5%.
 - **Correction:** Holm, separately for each kind of test within a power state. The level is 0.05.
 - **Verdicts,** in this order:
   1. *equivalent*: energy ratio shown to be within the margin
@@ -77,6 +80,8 @@ Names ending in `_py` are Python, the rest are Rust. Each runs at three sizes. T
   4. *agrees* or *diverges*: time and energy moved in the same or in opposite directions
 
 A result that is not significant is never described as equal.
+
+**Sensitivity check:** the analysis is repeated without runs whose background CPU was more than 5 percentage points above the median of their own configuration. Every verdict that changes is listed.
 
 ---
 
@@ -108,7 +113,17 @@ Each of these would be reported as the result.
 
 ---
 
-## 9. Changes after the main run started
+## 9. What the pilot changed
+
+The pilot (`results/pilot/`) made 5 blocks after a warm-up with the settings above and the earlier exclusion rule. Its runs are not part of the main analysis.
+
+- **Runs and margin.** The standard deviation of a paired log energy ratio had a median of 0.045 and a 90th percentile of 0.097 over the 90 default comparisons (`pair_noise` in `results/pilot/summary.json`). With 30 blocks that gives 95% intervals of about ±1.7% and ±3.6%. This is enough for a 5% margin in most comparisons, so both planned values stay.
+- **Exclusion rule.** The draft dropped a run when other processes used more than 5% of the CPU *during* it. That marked 331 of 1,165 attempts as disturbed, and 327 of them were `primes_py`, `triad` or `mandel`, mostly with many workers. Per-process CPU times, looked at once and not saved, showed that the workloads caused this load. The virus scanner checks each process that `primes_py` starts, and Windows itself works to create threads and handle interrupts. The rule therefore removed runs because of their configuration. The machine is now checked before each run instead.
+- **What was seen.** The pilot's verdicts and predictor score were visible before this version was written. The questions, workloads, comparisons, tests and prediction model were not changed afterwards.
+
+---
+
+## 10. Changes after the main run started
 
 None.
 

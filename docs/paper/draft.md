@@ -59,7 +59,7 @@ The rules were written down before the main run. The [protocol](../PROTOCOL.md) 
 
 **A run.** The workload prepares its data, signals that it is ready and waits. The counter is read, the work runs, and the counter is read again. Start-up is not included. Work is scaled so that each run takes about two seconds, and results are per unit of work.
 
-**Order.** Each block holds every configuration once in random order. The first block is discarded. Runs disturbed by other programs are repeated, and every attempt is kept in the log.
+**Order.** Each block holds every configuration once in random order. The first block is discarded. A run starts once the whole machine has used at most 5% of the CPU for a second. Runs that never get such a start are repeated, and every attempt is kept in the log.
 
 **Power states.** Three workloads are repeated with the processor limited to 99% of its nominal maximum, which turns boost off.
 
@@ -83,7 +83,7 @@ The rules were written down before the main run. The [protocol](../PROTOCOL.md) 
 
 **The counter.** We did not compare it with a wall-power meter. If readings are modelled, as on an older AMD server [10], differences caused by data or memory traffic may be missing. Memory energy is probably not visible, so memory-bound comparisons show only the processor's side.
 
-**Background load.** The machine runs a normal desktop system. We limit and record background load but cannot remove it.
+**Background load.** The machine runs a normal desktop system. We wait for a quiet machine before each run and record background load, but cannot remove it. Some of it is caused by the workload, such as virus scans of new processes. That energy is counted as part of the run.
 
 **Steady state.** Runs last about two seconds with a short pause between them. Short bursts can draw more power than the sustained limit allows, and they are not covered.
 
