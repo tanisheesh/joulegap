@@ -1,0 +1,15 @@
+25997 primes below 300000
+0.89 s, 11.68 J for the whole CPU package, 163 samples covering 100% of the energy
+
+  total J    self J   total s    self s  function
+    11.64      0.00      0.89      0.00  <module> (count_primes.py:1)
+    11.44      0.66      0.87      0.05  count_primes.<locals>.<genexpr> (count_primes.py:19)
+    11.44      0.00      0.87      0.00  count_primes (count_primes.py:18)
+    11.44      0.00      0.87      0.00  main.<locals>.<genexpr> (count_primes.py:30)
+    11.44      0.00      0.87      0.00  main (count_primes.py:22)
+    10.78     10.78      0.83      0.83  is_prime (count_primes.py:7)
+
+Not reported, under 100 ms of samples: <module> (__init__.py:1), <module> (context.py:1), _uniq (_parser.py:449), _parse (_parser.py:512), _parse_sub (_parser.py:452) and 6 more.
+Call them in a loop to measure them.
+
+Energy is estimated by sampling and includes everything else the CPU was doing.

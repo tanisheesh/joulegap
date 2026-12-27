@@ -1,0 +1,7 @@
+                     A           B     B / A   95% interval
+time           0.885 s     0.578 s     0.651   0.645 to 0.658
+power         16.312 W    18.751 W     1.138   1.119 to 1.156
+energy        14.562 J    10.823 J     0.741   0.731 to 0.751
+
+Speedup 1.535, power ratio 1.138, 10 pairs of runs. Energy is for the whole CPU package.
+Time and energy agree: B is 1.54x faster and uses 25.9% less energy.

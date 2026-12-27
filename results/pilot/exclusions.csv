@@ -1,0 +1,7 @@
+state,outcome,attempts
+default,disturbed,190
+default,ok,533
+default,warm-up,144
+reduced,disturbed,84
+reduced,ok,162
+reduced,warm-up,52
