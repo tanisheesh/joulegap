@@ -126,6 +126,24 @@ Choices that shape the results, with what was given up. Numbers without a source
 
 ---
 
+## ADR-09: Check for a quiet machine before a run, not during it
+
+**Context:** The first rule dropped runs in which other processes used more than 5% of the CPU. In the pilot this removed almost only parallel workloads.
+
+| Option | Independent of the workload | Catches a burst during a run | Verdict |
+|---|---|---|---|
+| **Wait for a quiet second before the run** | Yes | No | ✅ **Chosen** |
+| Limit the background during the run | No | Yes | ❌ Rejected after the pilot |
+| Higher limit during the run | No, only less visible | Partly | ❌ Rejected |
+
+**Decision & Reason:** Creating threads and processes makes Windows and the virus scanner work. That load belongs to the workload, so dropping it would bias the study against some designs. Details are in [PROTOCOL.md](PROTOCOL.md), section 9.
+
+**Tradeoff Accepted:** A burst from another program during a run stays in the data. The report repeats the analysis without such runs and lists the verdicts that change.
+
+**Reversal Trigger:** The sensitivity check changes many verdicts.
+
+---
+
 ## Dependency licences
 
 Checked on 2026-12-24 against GPL-3.0-or-later. All are compatible: MIT, BSD, 0BSD, Zlib, CC0, Apache-2.0, PSF, the Matplotlib licence, MIT-CMU, and MPL-2.0 for one development dependency (`pathspec`). The Rust crates are MIT or Apache-2.0.

@@ -214,7 +214,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--max-background",
         type=float,
         default=0.05,
-        help="share of CPU used by others above which a run is repeated",
+        help="share of CPU busy just before a run above which the run waits",
     )
     experiment.add_argument(
         "--skip-reduced",

@@ -16,7 +16,14 @@ from joulegap.experiment.schedule import IDLE, Planned, Segment, plan
 from joulegap.experiment.store import RunStore, write_json
 from joulegap.power_plan import PowerPlanError, active_plan, processor_limit, processor_settings
 from joulegap.runner import Instruments, Measurement, RunError, measure_idle, measure_region
-from joulegap.system import git_commit, keep_awake, machine_details, on_mains_power
+from joulegap.system import (
+    background_share,
+    cpu_snapshot,
+    git_commit,
+    keep_awake,
+    machine_details,
+    on_mains_power,
+)
 
 MAINS_POLL_S = 10.0
 
@@ -32,6 +39,7 @@ class Settings:
     settle_s: float = 5.0
     timeout_s: float = 60.0
     max_background: float = 0.05
+    quiet_checks: int = 10
     attempts: int = 3
     reduced_limit_pct: int = 99
     include_reduced: bool = True
@@ -51,6 +59,7 @@ class Study:
 
 
 Measure = Callable[[Config, int], Measurement]
+Background = Callable[[float], float]
 
 
 def measurer(instruments: Instruments, settings: Settings) -> Measure:
@@ -109,6 +118,28 @@ def prepare(study: Study, measure: Measure, meter_name: str) -> None:
     )
 
 
+def background_over(seconds: float) -> float:
+    """Wait, and return the share of the CPU that was busy meanwhile."""
+    before = cpu_snapshot()
+    time.sleep(seconds)
+    return background_share(before, cpu_snapshot())
+
+
+def _wait_for_quiet(settings: Settings, background: Background) -> float:
+    """Cool down until other programs are calm, or the checks run out. Returns the last share.
+
+    This looks at the machine before the run. During a run the system also works because of the
+    workload, for example to start its threads and processes, so the share seen then depends on
+    the configuration and cannot be used to drop runs fairly.
+    """
+    share = background(settings.cooldown_s)
+    for _ in range(settings.quiet_checks - 1):
+        if share <= settings.max_background:
+            break
+        share = background(settings.cooldown_s)
+    return share
+
+
 def _wait_for_mains() -> None:
     warned = False
     while not on_mains_power():
@@ -118,7 +149,9 @@ def _wait_for_mains() -> None:
         time.sleep(MAINS_POLL_S)
 
 
-def _attempt(study: Study, planned: Planned, measure: Measure, attempt: int) -> bool:
+def _attempt(
+    study: Study, planned: Planned, measure: Measure, background: Background, attempt: int
+) -> bool:
     """Make one run and save it. Returns True when the run is usable."""
     settings = study.settings
     units = study.units.get(planned.config.key, 1)
@@ -132,13 +165,13 @@ def _attempt(study: Study, planned: Planned, measure: Measure, attempt: int) -> 
         "started_at": round(time.time(), 3),
     }
     _wait_for_mains()
-    time.sleep(settings.cooldown_s)
+    record["background_before"] = _wait_for_quiet(settings, background)
     try:
         measured = measure(planned.config, units)
     except RunError as error:
         study.store.append({**record, "status": "failed", "error": str(error)})
         return False
-    quiet = measured.background <= settings.max_background
+    quiet = record["background_before"] <= settings.max_background
     status = "ok" if quiet and measured.on_mains else "disturbed"
     study.store.append({**record, "status": status, **asdict(measured)})
     return status == "ok"
@@ -160,7 +193,7 @@ def _power_state(segment: Segment, settings: Settings) -> AbstractContextManager
     return nullcontext()
 
 
-def execute(study: Study, measure: Measure) -> None:
+def execute(study: Study, measure: Measure, background: Background = background_over) -> None:
     """Make every planned run that is not saved yet. Disturbed runs repeat at segment end."""
     settings = study.settings
     segments = plan(dict(states(settings)), settings.blocks, settings.seed)
@@ -178,7 +211,8 @@ def execute(study: Study, measure: Measure) -> None:
                     for run in queue:
                         attempt = attempts.get(run.key, 0) + 1
                         attempts[run.key] = attempt
-                        if _attempt(study, run, measure, attempt) or attempt >= settings.attempts:
+                        usable = _attempt(study, run, measure, background, attempt)
+                        if usable or attempt >= settings.attempts:
                             done.add(run.key)
                         else:
                             again.append(run)

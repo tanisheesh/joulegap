@@ -12,12 +12,22 @@ from typing import Any
 import polars as pl
 
 from joulegap.analysis import figures
-from joulegap.analysis.load import exclusions, idle_power, load_attempts, load_study, usable
+from joulegap.analysis.load import (
+    exclusions,
+    idle_power,
+    load_attempts,
+    load_study,
+    pair_noise,
+    usable,
+    without_bursts,
+)
 from joulegap.analysis.outcomes import Outcome, compare_all, in_state, to_frame
 from joulegap.analysis.power_limit import limit_effect, match_states
 from joulegap.analysis.predictor import Point, Prediction, leave_one_kernel_out, score
 from joulegap.experiment.catalog import DEFAULT_STATE
 from joulegap.experiment.store import write_json
+
+BURST = 0.05
 
 
 def power_points(runs: pl.DataFrame, state: str) -> list[Point]:
@@ -74,6 +84,23 @@ def _verdict_counts(outcomes: Sequence[Outcome]) -> dict[str, dict[str, int]]:
     return {pattern: dict(counter) for pattern, counter in counts.items()}
 
 
+def burst_sensitivity(
+    runs: pl.DataFrame, outcomes: Sequence[Outcome], margin: float, seed: int
+) -> dict[str, Any]:
+    """Which verdicts change when runs with a burst of background CPU are left out."""
+    calm = without_bursts(runs, BURST)
+    states = runs["state"].unique(maintain_order=True).to_list()
+    again = {
+        (o.state, o.label): o.verdict for s in states for o in compare_all(calm, s, margin, seed)
+    }
+    changed = [
+        f"{o.state} {o.label}: {o.verdict} to {again.get((o.state, o.label), 'too few runs')}"
+        for o in outcomes
+        if again.get((o.state, o.label)) != o.verdict
+    ]
+    return {"runs_left_out": len(runs) - len(calm), "changed_verdicts": changed}
+
+
 def build_report(folder: Path, figure_folder: Path, margin: float, seed: int) -> dict[str, Any]:
     """Write tables beside the runs, figures to `figure_folder`, and return the summary."""
     study = load_study(folder)
@@ -100,6 +127,7 @@ def build_report(folder: Path, figure_folder: Path, margin: float, seed: int) ->
         "margin": margin,
         "meter": study["meter"],
         "usable_runs": len(runs),
+        "pair_noise": {state: pair_noise(attempts, state) for state in states},
         "idle_w": {state: idle_power(runs, state) for state in states},
         "verdicts": {state: _verdict_counts(in_state(outcomes, state)) for state in states},
         "energy_follows_time": {
@@ -112,6 +140,7 @@ def build_report(folder: Path, figure_folder: Path, margin: float, seed: int) ->
             for result in [score(predictions, method)]
         },
     }
+    summary["burst_sensitivity"] = burst_sensitivity(runs, outcomes, margin, seed)
     matched = match_states(outcomes)
     if matched:
         summary["power_limit"] = asdict(limit_effect(matched, seed))

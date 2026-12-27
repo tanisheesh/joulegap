@@ -8,6 +8,7 @@ from typing import Any
 
 import polars as pl
 
+from joulegap.experiment.catalog import SIZES, pairs
 from joulegap.experiment.store import RunStore
 
 KEEP = [
@@ -25,6 +26,7 @@ KEEP = [
     "power_w",
     "cpu_s",
     "background",
+    "background_before",
     "on_mains",
     "temperature_before_c",
     "temperature_after_c",
@@ -65,6 +67,41 @@ def load_attempts(folder: Path) -> pl.DataFrame:
 def usable(attempts: pl.DataFrame) -> pl.DataFrame:
     """Runs that enter the analysis: good status and past the warm-up block."""
     return attempts.filter((pl.col("status") == "ok") & (pl.col("block") > 0))
+
+
+def without_bursts(runs: pl.DataFrame, excess: float) -> pl.DataFrame:
+    """Drop runs with more background CPU than usual for their own configuration."""
+    usual = pl.col("background").median().over("state", "workload", "variant", "size")
+    return runs.filter(pl.col("background") - usual <= excess)
+
+
+def pair_noise(attempts: pl.DataFrame, state: str) -> dict[str, float]:
+    """Spread of the paired log energy ratios behind the comparisons of one power state.
+
+    Uses the first attempt of every run, disturbed or not, so that exclusions cannot hide noise.
+    """
+    first = attempts.filter(
+        (pl.col("state") == state)
+        & (pl.col("block") > 0)
+        & (pl.col("attempt") == 1)
+        & pl.col("energy_per_unit_j").is_not_null()
+    )
+    spreads = []
+    for pair in pairs():
+        for size in SIZES:
+            here = first.filter((pl.col("workload") == pair.workload) & (pl.col("size") == size))
+            base = here.filter(pl.col("variant") == pair.baseline)
+            other = here.filter(pl.col("variant") == pair.variant)
+            both = base.join(other, on="block", suffix="_v")
+            if len(both) >= 3:
+                logs = (both["energy_per_unit_j_v"] / both["energy_per_unit_j"]).log()
+                spreads.append(logs.std())
+    values = pl.Series(spreads, dtype=pl.Float64)
+    return {
+        "comparisons": len(values),
+        "median_sd": float(values.quantile(0.5, "linear") or 0.0),
+        "p90_sd": float(values.quantile(0.9, "linear") or 0.0),
+    }
 
 
 def exclusions(attempts: pl.DataFrame) -> pl.DataFrame:

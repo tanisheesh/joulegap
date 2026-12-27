@@ -73,7 +73,7 @@ sequenceDiagram
 - Start-up, imports and data creation happen before the window.
 - Only the package channel is read right at the edges. The per-core channels take several milliseconds in total to refresh, so they are read just outside.
 - Time comes from the workload. Energy and its clock come from the counter.
-- Background CPU is the machine's busy time minus the workload's own CPU time.
+- Background CPU is the machine's busy time minus the workload's own CPU time. It includes what the system does for the workload, so it is recorded but does not decide which runs count.
 
 ---
 
@@ -81,7 +81,7 @@ sequenceDiagram
 
 1. **Calibrate.** Find the number of work units that makes each configuration run for the target time.
 2. **Plan.** Each block holds every configuration once, in random order, plus an idle sample. Power states are separate segments of a block, also in random order.
-3. **Run.** Append each attempt to `runs.jsonl`. Attempts disturbed by background load or battery power are repeated at the end of the segment.
+3. **Run.** Append each attempt to `runs.jsonl`. A run starts only once the machine is quiet. Attempts that never got a quiet start, or ran on battery, are repeated at the end of the segment.
 4. **Report.** Drop block 0, pair variants by block, compute ratios and verdicts, fit the predictor, draw figures.
 
 The plan depends only on the design and the seed. After an interruption the same plan is rebuilt and finished runs are skipped.

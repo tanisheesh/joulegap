@@ -8,9 +8,17 @@ import random
 from dataclasses import asdict
 from pathlib import Path
 
+import polars as pl
 import pytest
 
-from joulegap.analysis.load import idle_power, load_attempts, load_study, usable
+from joulegap.analysis.load import (
+    idle_power,
+    load_attempts,
+    load_study,
+    pair_noise,
+    usable,
+    without_bursts,
+)
 from joulegap.analysis.outcomes import Outcome, compare_all
 from joulegap.analysis.power_limit import limit_effect, match_states
 from joulegap.analysis.predictor import (
@@ -102,6 +110,25 @@ def test_warm_up_and_disturbed_runs_are_left_out(study: Path) -> None:
     assert idle_power(kept, DEFAULT_STATE) == pytest.approx(IDLE_W, rel=0.02)
 
 
+def test_bursts_are_judged_against_the_same_configuration() -> None:
+    same = {"state": "default", "workload": "lock", "size": "small"}
+    busy = [{**same, "variant": "w12", "background": share} for share in (0.09, 0.1, 0.3)]
+    quiet = [{**same, "variant": "w1", "background": share} for share in (0.01, 0.01, 0.09)]
+    kept = without_bursts(pl.DataFrame(busy + quiet), 0.05)
+    assert kept["background"].to_list() == [0.09, 0.1, 0.01, 0.01]
+    assert len(without_bursts(pl.DataFrame(quiet[:1]), 0.05)) == 1
+
+
+def test_pair_noise_matches_the_simulated_spread(study: Path) -> None:
+    attempts = load_attempts(study)
+    noise = pair_noise(attempts, DEFAULT_STATE)
+    assert noise["comparisons"] == 90
+    # Time and power each vary by 0.5% on both sides of a ratio.
+    assert noise["median_sd"] == pytest.approx(0.01, rel=0.3)
+    assert noise["median_sd"] < noise["p90_sd"]
+    assert pair_noise(attempts.head(0), DEFAULT_STATE)["comparisons"] == 0
+
+
 def test_known_cases_get_the_right_verdict(outcomes: list[Outcome]) -> None:
     assert find(outcomes, "mandel w1→w6 large").verdict == Verdict.AGREES
     assert find(outcomes, "triad w1→w6 large").verdict == Verdict.NO_SPEEDUP
@@ -141,6 +168,7 @@ def test_report_writes_everything_and_model_beats_baseline(study: Path, tmp_path
         assert (study / name).stat().st_size > 0
     for name in ("map.png", "predictor.png", "power-limit.png"):
         assert (tmp_path / "figures" / name).stat().st_size > 0
+    assert summary["burst_sensitivity"] == {"runs_left_out": 0, "changed_verdicts": []}
     model, baseline = summary["predictor"]["model"], summary["predictor"]["baseline"]
     assert baseline["divergences_found"] == 0 < baseline["divergences"]
     assert model["accuracy"] > baseline["accuracy"]

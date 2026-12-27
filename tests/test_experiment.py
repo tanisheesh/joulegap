@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -17,7 +18,14 @@ from joulegap.experiment.catalog import (
     pairs,
     variant_of,
 )
-from joulegap.experiment.execute import Settings, Study, execute, finished_attempts, prepare
+from joulegap.experiment.execute import (
+    Settings,
+    Study,
+    background_over,
+    execute,
+    finished_attempts,
+    prepare,
+)
 from joulegap.experiment.schedule import IDLE, plan
 from joulegap.experiment.store import RunStore
 from joulegap.runner import Measurement, RunError
@@ -130,27 +138,56 @@ def test_interrupted_study_resumes_without_repeats(tmp_path: Path) -> None:
         return measurement()
 
     with pytest.raises(KeyboardInterrupt):
-        execute(study, stops_early)
+        execute(study, stops_early, calm)
     assert len(list(study.store.records())) == 50
 
-    execute(study_in(tmp_path), lambda _config, _units: measurement())
+    execute(study_in(tmp_path), lambda _config, _units: measurement(), calm)
     keys = [record["key"] for record in study.store.records()]
     assert len(keys) == len(set(keys)) == 3 * (len(configs()) + 1)
 
 
-def test_disturbed_runs_repeat_and_stay_on_record(tmp_path: Path) -> None:
+def calm(_seconds: float) -> float:
+    return 0.0
+
+
+def test_a_run_that_never_got_a_quiet_start_repeats_and_stays_on_record(tmp_path: Path) -> None:
+    settings = replace(QUICK, quiet_checks=3)
+    study = study_in(tmp_path, settings)
+    shares = [0.5] * settings.quiet_checks
+
+    execute(
+        study,
+        lambda _config, _units: measurement(),
+        lambda _seconds: shares.pop() if shares else 0.01,
+    )
+    records = list(study.store.records())
+    assert [r["status"] for r in records].count("disturbed") == 1
+    assert records[0]["background_before"] == 0.5
+    repeated = [r for r in records if r["key"] == records[0]["key"]]
+    assert [r["status"] for r in repeated] == ["disturbed", "ok"]
+
+
+def test_a_run_waits_for_other_programs_to_finish(tmp_path: Path) -> None:
     study = study_in(tmp_path)
-    seen: set[str] = set()
+    shares = [0.02, 0.4, 0.3]
+    execute(
+        study,
+        lambda _config, _units: measurement(),
+        lambda _seconds: shares.pop() if shares else 0.0,
+    )
+    records = list(study.store.records())
+    assert records[0]["background_before"] == 0.02
+    assert {r["status"] for r in records} == {"ok"}
 
-    def first_try_is_noisy(config: Config, _units: int) -> Measurement:
-        noisy = config.workload == "dot" and config.key not in seen
-        seen.add(config.key)
-        return measurement(background=0.5 if noisy else 0.0)
 
-    execute(study, first_try_is_noisy)
-    records = [r for r in study.store.records() if r["workload"] == "dot"]
-    assert sum(r["status"] == "disturbed" for r in records) == 9
-    assert sum(r["status"] == "ok" for r in records) == 27
+def test_work_the_system_does_for_a_workload_does_not_drop_its_runs(tmp_path: Path) -> None:
+    study = study_in(tmp_path)
+    execute(study, lambda _config, _units: measurement(background=0.5), calm)
+    assert {r["status"] for r in study.store.records()} == {"ok"}
+
+
+def test_background_over_is_a_share() -> None:
+    assert 0 <= background_over(0.05) <= 1
 
 
 def test_failures_are_recorded_and_given_up_after_the_last_attempt(tmp_path: Path) -> None:
@@ -161,7 +198,7 @@ def test_failures_are_recorded_and_given_up_after_the_last_attempt(tmp_path: Pat
             raise RunError("timed out")
         return measurement()
 
-    execute(study, broken)
+    execute(study, broken, calm)
     failed = [r for r in study.store.records() if r["status"] == "failed"]
     assert len(failed) == 3 * 15 * QUICK.attempts
     assert failed[0]["error"] == "timed out"

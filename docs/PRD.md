@@ -72,7 +72,7 @@ Developers usually optimise for time and assume that energy follows. Energy is p
 ### 6.1 Measurement
 - Read the package counter directly before and after the measured region.
 - Record background CPU, mains power, temperature and processor performance for every run.
-- Repeat a run disturbed by background load or battery power, up to three attempts, and keep every attempt in the log.
+- Wait for a quiet machine before each run. Repeat a run that did not get one or was on battery, up to three attempts, and keep every attempt in the log.
 
 ### 6.2 Study
 - Randomise the order within blocks from a saved seed and discard the first block.
