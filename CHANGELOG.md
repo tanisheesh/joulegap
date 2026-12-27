@@ -17,6 +17,9 @@ This format is based on [Keep a Changelog](https://keepachangelog.com), and rele
 - `restore-power` puts the power plan back after an interrupted study
 - Thirteen workloads in Rust and Python that cover six optimisation patterns
 
+### 🐛 Fixed
+- `compare` starts programs given as a relative path with forward slashes on Windows
+
 [Unreleased]: https://github.com/tanisheesh/joulegap/commits/main
 
 ---

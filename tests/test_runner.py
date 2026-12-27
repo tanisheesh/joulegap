@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import sys
 from collections.abc import Iterator
+from pathlib import Path
 
 import pytest
 
@@ -81,6 +82,21 @@ def test_command_reports_its_exit_code() -> None:
     run = measure_command(script("raise SystemExit(3)"), FakeMeter(), timeout_s=30)
     assert run.exit_code == 3
     assert run.energy.package_j > 0
+
+
+def test_command_starts_from_a_relative_path_with_slashes(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    folder = tmp_path / "tools"
+    folder.mkdir()
+    if sys.platform == "win32":
+        program, source = "tools/seven.cmd", "@exit /b 7\n"
+    else:
+        program, source = "tools/seven", "#!/bin/sh\nexit 7\n"
+    (tmp_path / program).write_text(source)
+    (tmp_path / program).chmod(0o755)
+    monkeypatch.chdir(tmp_path)
+    assert measure_command([program], FakeMeter(), timeout_s=30).exit_code == 7
 
 
 def test_command_timeout_and_missing_program() -> None:

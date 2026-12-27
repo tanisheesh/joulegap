@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import os
+import shutil
 import subprocess
 import threading
 import time
 from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
+from pathlib import Path
 from typing import IO
 
 import psutil
@@ -186,13 +188,20 @@ class CommandRun:
     exit_code: int
 
 
+def _locate(program: str) -> str:
+    """Absolute path of a program. Windows cannot start relative paths written with slashes."""
+    found = shutil.which(program)
+    return str(Path(found).absolute()) if found else program
+
+
 def measure_command(command: Sequence[str], meter: Meter, timeout_s: float) -> CommandRun:
     """Measure a command from launch to exit, discarding its output."""
+    located = [_locate(command[0]), *command[1:]]
     before = meter.read()
     start = time.perf_counter()
     try:
         process = subprocess.Popen(
-            command, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+            located, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
         )
     except OSError as error:
         raise RunError(f"cannot start '{command[0]}': {error.strerror}") from error
