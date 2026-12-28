@@ -120,6 +120,21 @@ def test_store_drops_lines_that_are_not_runs(tmp_path: Path) -> None:
     assert list(store.records()) == [{"key": "a"}]
 
 
+def test_only_one_study_writes_to_a_log(tmp_path: Path) -> None:
+    store = RunStore(tmp_path / "study" / "runs.jsonl")
+    with store.only_writer():
+        store.append({"key": "a"})
+        assert [record["key"] for record in store.records()] == ["a"]
+        with (
+            pytest.raises(ValueError, match="in use by another"),
+            RunStore(store.path).only_writer(),
+        ):
+            pass
+    with store.only_writer():
+        store.append({"key": "b"})
+    assert store.path.read_text().count("\n") == 2
+
+
 def test_calibration_hits_the_target() -> None:
     assert calibrate(lambda units: units * 1e-4, 2.0) == pytest.approx(20_000, rel=0.01)
 

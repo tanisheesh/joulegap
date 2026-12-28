@@ -4,11 +4,21 @@ from __future__ import annotations
 
 import json
 import os
+import sys
 from collections.abc import Iterator, Mapping
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
+if sys.platform == "win32":
+    import msvcrt
+else:
+    import fcntl
+
 Record = dict[str, Any]
+
+# Windows locks bytes and keeps other programs from reading them, so this one is past any log.
+_LOCKED_BYTE = 1 << 30
 
 
 class RunStore:
@@ -32,6 +42,21 @@ class RunStore:
             file.seek(-1, os.SEEK_END)
             if file.read(1) != b"\n":
                 file.write(b"\n")
+
+    @contextmanager
+    def only_writer(self) -> Iterator[None]:
+        """Refuse a second study on the same log. The system frees the lock after a crash."""
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        with self.path.open("ab") as file:
+            try:
+                if sys.platform == "win32":
+                    os.lseek(file.fileno(), _LOCKED_BYTE, os.SEEK_SET)
+                    msvcrt.locking(file.fileno(), msvcrt.LK_NBLCK, 1)
+                else:
+                    fcntl.flock(file, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except OSError as error:
+                raise ValueError(f"{self.path.parent} is in use by another experiment") from error
+            yield
 
     def records(self) -> Iterator[Record]:
         if not self.path.exists():

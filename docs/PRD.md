@@ -100,6 +100,7 @@ Developers usually optimise for time and assume that energy follows. Energy is p
 | Laptop unplugged during the study | Pauses until the charger is back |
 | Workload crashes or hangs | Recorded as failed with its error, child processes stopped |
 | Study restarted with other settings | Refused, so that two designs are never mixed |
+| Same study started twice at once | The second one is refused |
 | Interrupted while the power plan is changed | `joulegap restore-power` puts the plan back |
 
 ---

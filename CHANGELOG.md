@@ -24,6 +24,7 @@ This format is based on [Keep a Changelog](https://keepachangelog.com), and vers
 - The tests no longer wait for the charger when a laptop runs on battery
 - Search engines can read the API reference of the website
 - A study can no longer be resumed with a different meter, or started with runs longer than the timeout
+- The same study can no longer run twice at once and record runs double
 - `compare` counts every restart of the Linux energy counter during a long command
 - `validate` uses the number of processors that the machine has
 - `profile` refuses a machine with two processor packages on Windows, as the other commands do

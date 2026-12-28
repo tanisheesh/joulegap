@@ -101,8 +101,9 @@ def _experiment(arguments: argparse.Namespace) -> int:
     instruments = open_instruments()
     try:
         measure = measurer(instruments, settings)
-        prepare(study, measure, instruments.package.name)
-        execute(study, measure)
+        with study.store.only_writer():
+            prepare(study, measure, instruments.package.name)
+            execute(study, measure)
     finally:
         instruments.close()
     print(f"Done. Next: joulegap report --study {arguments.study}")
