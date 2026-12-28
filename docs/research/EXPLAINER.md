@@ -2,7 +2,7 @@
 
 *Major Project Explainer — written for teammates and faculty*
 
-Oct 18, 2026 · @Alex
+Oct 18, 2026
 
 **One line:** Faster code is not automatically greener code — we build a tool that finds energy hotspots and refactors for energy, then map exactly where speed and energy optimization pull in opposite directions.
 
