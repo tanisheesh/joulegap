@@ -8,6 +8,10 @@ This format is based on [Keep a Changelog](https://keepachangelog.com), and vers
 
 ## [Unreleased]
 
+---
+
+## [1.0] — 2026-12-28
+
 ### ✨ Added
 - `doctor` checks whether a machine is fit to measure
 - `compare` gives speedup, power ratio, energy ratio and a verdict for two commands
@@ -45,7 +49,8 @@ This format is based on [Keep a Changelog](https://keepachangelog.com), and vers
 
 ---
 
-[Unreleased]: https://github.com/tanisheesh/joulegap/commits/main
+[Unreleased]: https://github.com/tanisheesh/joulegap/compare/v1.0...HEAD
+[1.0]: https://github.com/tanisheesh/joulegap/releases/tag/v1.0
 
 ---
 
