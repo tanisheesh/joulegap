@@ -14,6 +14,16 @@ export function logAxis([low, high]: readonly [number, number], start: number, e
   };
 }
 
+/** Whether a change can be drawn at its true place in the main chart. */
+export function isOnMap(speedup: number, power: number): boolean {
+  return (
+    speedup >= SPEEDUP_RANGE[0] &&
+    speedup <= SPEEDUP_RANGE[1] &&
+    power >= POWER_RANGE[0] &&
+    power <= POWER_RANGE[1]
+  );
+}
+
 /** Every verdict has its own shape, so that colour is never the only sign. */
 export function markPath(verdict: Verdict, x: number, y: number, size: number): string {
   if (verdict === "agrees") {
@@ -25,6 +35,10 @@ export function markPath(verdict: Verdict, x: number, y: number, size: number): 
   }
   if (verdict === "equivalent") {
     return `M${round(x - size)} ${round(y - size)}h${2 * size}v${2 * size}h${-2 * size}Z`;
+  }
+  if (verdict === "no speedup") {
+    const s = round(size * 1.4);
+    return `M${round(x - s)} ${round(y - s * 0.4)}h${2 * s}v${round(s * 0.8)}h${-2 * s}Z`;
   }
   const s = round(size * 1.3);
   return `M${x} ${round(y - s)}L${round(x + s)} ${y}L${x} ${round(y + s)}L${round(x - s)} ${y}Z`;

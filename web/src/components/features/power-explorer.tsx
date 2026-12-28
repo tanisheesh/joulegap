@@ -7,6 +7,7 @@ import { PowerMap } from "@/components/features/power-map";
 import { NumberField } from "@/components/ui/number-field";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { SelectField } from "@/components/ui/select-field";
+import { isOnMap } from "@/lib/chart";
 import {
   COMPARISONS,
   FACTS,
@@ -122,6 +123,11 @@ export function PowerExplorer({ children }: { children: ReactNode }) {
             ? describeChange(own.speedup, own.power)
             : "Enter two numbers between 0.01 and 1000."}
         </output>
+        {own && !isOnMap(own.speedup, own.power) ? (
+          <p className="mt-2 text-sm text-quiet">
+            These numbers lie outside the chart, so the cross sits at its edge.
+          </p>
+        ) : null}
       </section>
     </div>
   );

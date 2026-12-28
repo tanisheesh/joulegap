@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { ENERGY_RANGE, POWER_RANGE, logAxis, markPath } from "@/lib/chart";
-import { COMPARISONS, MAIN_COMPARISONS } from "@/lib/results";
+import { ENERGY_RANGE, POWER_RANGE, isOnMap, logAxis, markPath } from "@/lib/chart";
+import { COMPARISONS, MAIN_COMPARISONS, VERDICTS, type Verdict } from "@/lib/results";
 
 describe("logAxis", () => {
   const axis = logAxis([0.1, 10], 0, 100);
@@ -27,11 +27,20 @@ describe("the ranges of the charts", () => {
   });
 });
 
+describe("isOnMap", () => {
+  it("accepts changes inside both axes", () => {
+    expect(isOnMap(1.5, 1.2)).toBe(true);
+  });
+
+  it("refuses a change outside of either axis", () => {
+    expect([isOnMap(50, 1.2), isOnMap(1.5, 9), isOnMap(0.01, 0.01)]).toEqual([false, false, false]);
+  });
+});
+
 describe("markPath", () => {
   it("has its own shape for each kind of result", () => {
-    const shapes = (["agrees", "diverges", "equivalent", "inconclusive"] as const).map((verdict) =>
-      markPath(verdict, 10, 10, 5),
-    );
-    expect(new Set(shapes).size).toBe(4);
+    const verdicts = Object.keys(VERDICTS) as Verdict[];
+    const shapes = verdicts.map((verdict) => markPath(verdict, 10, 10, 5));
+    expect(new Set(shapes).size).toBe(5);
   });
 });

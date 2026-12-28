@@ -6,7 +6,9 @@ const CELL = "py-2.5 pr-5 whitespace-nowrap";
 export function ComparisonTable({ rows }: { rows: readonly Comparison[] }) {
   return (
     <table className="w-full border-collapse text-left text-sm tabular-nums">
-      <caption className="sr-only">Ratios are new version over old</caption>
+      <caption className="sr-only">
+        Speedup is old time over new time. Power and energy are new version over old.
+      </caption>
       <thead>
         <tr className="border-b border-line text-[13px] text-quiet">
           {HEADS.map((head) => (

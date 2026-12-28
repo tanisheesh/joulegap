@@ -68,6 +68,11 @@ test("the form places a change in the chart and explains bad input", async ({ pa
   await expect(answer).toHaveText("Faster, but 100% more energy.");
   expect(await cross.getAttribute("d")).not.toBe(before);
 
+  const edge = page.getByText("the cross sits at its edge");
+  await expect(edge).toHaveCount(0);
+  await page.getByRole("spinbutton", { name: "Speedup" }).fill("50");
+  await expect(edge).toBeVisible();
+
   await page.getByRole("spinbutton", { name: "Speedup" }).fill("");
   await expect(answer).toHaveText("Enter two numbers between 0.01 and 1000.");
   await expect(page.getByRole("spinbutton", { name: "Speedup" })).toHaveAttribute(

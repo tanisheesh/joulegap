@@ -5,7 +5,8 @@ const ENTRIES: readonly { verdict: Verdict; label: string }[] = [
   { verdict: "agrees", label: "Time and energy agree" },
   { verdict: "diverges", label: "Faster, but more energy" },
   { verdict: "equivalent", label: "Same energy within 5%" },
-  { verdict: "inconclusive", label: "No speedup, or undecided" },
+  { verdict: "no speedup", label: "No speedup" },
+  { verdict: "inconclusive", label: "Undecided" },
 ];
 
 export function MapLegend() {
