@@ -11,7 +11,7 @@ from typing import Any
 
 import polars as pl
 
-from joulegap.analysis import figures
+from joulegap.analysis import breakdown, figures
 from joulegap.analysis.load import (
     exclusions,
     idle_power,
@@ -141,9 +141,14 @@ def build_report(folder: Path, figure_folder: Path, margin: float, seed: int) ->
         },
     }
     summary["burst_sensitivity"] = burst_sensitivity(runs, outcomes, margin, seed)
+    summary["breakdown"] = {
+        "patterns": {state: breakdown.patterns(in_state(outcomes, state)) for state in states},
+        "predictor": breakdown.predictor(predictions),
+    }
     matched = match_states(outcomes)
     if matched:
         summary["power_limit"] = asdict(limit_effect(matched, seed))
+        summary["breakdown"]["power_change"] = breakdown.power_change(matched)
         figures.draw_power_limit(matched, figure_folder / "power-limit.png")
     write_json(folder / "summary.json", summary)
     return summary

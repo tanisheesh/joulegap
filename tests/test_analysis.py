@@ -11,6 +11,7 @@ from pathlib import Path
 import polars as pl
 import pytest
 
+from joulegap.analysis import breakdown
 from joulegap.analysis.load import (
     idle_power,
     load_attempts,
@@ -150,6 +151,24 @@ def test_power_limit_effect_has_the_simulated_sign(outcomes: list[Outcome]) -> N
     assert limit_effect(matched, seed=1).power_change < 0
     with pytest.raises(ValueError, match="both power states"):
         limit_effect([], seed=1)
+
+
+def test_breakdown_separates_waiting_from_the_rest(outcomes: list[Outcome]) -> None:
+    default = [o for o in outcomes if o.state == DEFAULT_STATE]
+    split = breakdown.patterns(default)
+    low, high = split["power_ratio_outside_waiting"]
+    assert low <= find(outcomes, "mandel w1→w12 large").power.value <= high
+    assert split["energy_follows_time"]["access order"] == 9
+    assert "waiting" not in split["energy_follows_time"]
+    changes = breakdown.power_change(match_states(outcomes))
+    assert set(changes) == {"mandel", "triad", "poll"}
+    assert changes["poll"] < 0
+
+
+def test_breakdown_of_nothing_is_empty() -> None:
+    assert breakdown.patterns([])["power_ratio_outside_waiting"] == []
+    assert breakdown.predictor([]) == {}
+    assert breakdown.power_change([]) == {}
 
 
 def test_curve_fit_recovers_its_parameters() -> None:
