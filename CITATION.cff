@@ -1,6 +1,6 @@
 cff-version: 1.2.0
 title: "joulegap"
-message: "If you use this software or its results, please cite it using the metadata from this file."
+message: "If you use this software or research artifact, please cite it using the metadata from this file."
 type: software
 authors:
   - family-names: "Poddar"
@@ -18,4 +18,4 @@ keywords:
   - "performance engineering"
   - "reproducibility"
 license: GPL-3.0-or-later
-version: "1.0.0"
+version: "1.0"
