@@ -1,16 +1,14 @@
 # When Does Faster Code Use Less Energy? Power, Speedup and Equivalence on a Power-Limited Laptop
 
-**Tanish Poddar** · Draft, not peer reviewed
+**Tanish Poddar** · Preprint. Every number comes from the saved runs in `results/`, and `joulegap report --study main` rebuilds the tables and figures.
+
+**Abstract.** A faster program uses less energy unless its power rises by more than its speed. We measured how often that happens on one power-limited laptop. All results come from this single machine. Thirteen Rust and Python workloads cover six optimisation patterns in 90 comparisons, with 30 paired runs each and tests for both difference and equivalence. Time and processor energy moved in the same direction in 84 comparisons. In 4 the faster version used more energy, and all 4 replaced sleeping with spinning. Outside waiting, power ratios stayed between 0.95 and 1.19, because a single boosted core already drew almost the full power budget. A two-parameter model of power against busy cores predicted 87 of 88 signs on held-out kernels, against 84 for the rule that energy follows time. Its whole advantage came from the waiting pattern. Repeating three workloads with boost turned off made extra workers cost more power and spinning less, so the overall effect of the power limit remained inconclusive.
 
 ---
 
-## Abstract
+## 1. Introduction
 
-A faster program uses less energy unless its power rises by more than its speed. We measured how often that happens on one power-limited laptop. All results come from this single machine. Thirteen Rust and Python workloads cover six optimisation patterns in 90 comparisons, with 30 paired runs each and tests for both difference and equivalence. Time and processor energy moved in the same direction in 84 comparisons. In 4 the faster version used more energy, and all 4 replaced sleeping with spinning. Outside waiting, power ratios stayed between 0.95 and 1.19, because a single boosted core already drew almost the full power budget. A two-parameter model of power against busy cores predicted 87 of 88 signs on held-out kernels, against 84 for the rule that energy follows time. Its whole advantage came from the waiting pattern. Repeating three workloads with boost turned off made extra workers cost more power and spinning less, so the overall effect of the power limit remained inconclusive.
-
----
-
-## 1. Problem
+A developer replaces a one millisecond sleep with a busy loop, and the program finishes 1.7 times as fast. On the laptop measured here it also uses 36% more energy. A profiler shows only the first number, and most developers have no energy meter. For them it matters when speed is a safe stand-in for energy and when it is not.
 
 Energy is average power times time. For a baseline 1 and a variant 2 that do the same work,
 
@@ -26,6 +24,14 @@ We take the simplest view as the null hypothesis: energy follows time, and the p
 - **RQ2.** Does running at the processor's power limit shrink the divergence?
 - **RQ3.** Can active cores and speedup predict the sign of the energy change on unseen workloads?
 - **RQ4.** Where are time and energy equivalent within a set margin, rather than just not significantly different?
+
+**Contributions.** The identity above and each effect on its own are known from earlier work. New here are measurements that put them side by side on one machine at its power limit:
+
+- Among 90 comparisons in six patterns, the faster version used more energy in 4, and all 4 replaced sleeping with spinning (Section 4.2).
+- Outside waiting, power ratios stayed between 0.95 and 1.19. Every variant there that ran slower also had a higher energy ratio (Section 4.2).
+- Energy was equivalent within 5% in only 1 comparison, while power was equivalent in 42 (Section 4.5).
+- A model with two parameters predicted 87 of 88 signs on kernels it had not seen, against 84 for the simple rule. The gain came from one pattern only (Section 4.4).
+- Whether the power limit hides divergences stays undecided. The estimate is reported with its interval (Section 4.3).
 
 ---
 
@@ -51,7 +57,7 @@ We take the simplest view as the null hypothesis: energy follows time, and the p
 
 The rules were written down before the main run. The [protocol](../PROTOCOL.md) has the full list.
 
-**Machine.** An AMD Ryzen 5 5625U laptop with 6 cores and 12 threads, running Windows 11. Its power plan is measured as found. That plan holds the minimum processor state at 100%.
+**Machine and software.** An AMD Ryzen 5 5625U laptop with 6 cores, 12 threads and 15.3 GB of memory, running Windows 11 (build 26300). The workloads used Python 3.12.16, NumPy 2.5.5 and Rust 1.100.1, and the analysis used SciPy 1.18.1 and Polars 2.2.0. Its power plan is measured as found. That plan holds the minimum processor state at 100%.
 
 **Energy.** We read the processor's package energy counter through the Windows Energy Meter Interface. The package includes the integrated GPU and shared logic. It does not include disk or screen, and probably not memory.
 
@@ -63,9 +69,11 @@ The rules were written down before the main run. The [protocol](../PROTOCOL.md) 
 
 **Power states.** Three workloads are repeated with the processor limited to 99% of its nominal maximum, which turns boost off.
 
-**Analysis.** Variant and baseline are paired by block. We report geometric mean ratios with 95% bootstrap intervals. Each comparison is tested for a difference and for equivalence within a 5% margin, with Holm's correction. The main measure is total package energy with nothing subtracted.
+**Analysis.** Variant and baseline are paired by block, which gives 30 pairs per comparison. We report geometric mean ratios with 95% percentile bootstrap intervals from 10,000 resamples of the pairs. An interval therefore covers the variation between runs on this machine, not between machines. Each comparison is tested for a difference and for equivalence within a 5% margin, with Holm's correction. The main measure is total package energy with nothing subtracted.
 
 **Predictor.** Package power is modelled as `idle + span * (1 - exp(-n / scale))` for `n` busy logical CPUs. The two free parameters are fitted without the kernel being predicted, in either language. The rule to beat is that energy follows time.
+
+**Changes before the main run.** A pilot with 5 blocks came first, and its runs are not part of the results. It confirmed the number of runs and the margin, and it changed one rule. The draft had dropped runs with more than 5% background CPU during the run, which removed mostly parallel workloads because they cause that load themselves. The machine is now checked before each run instead. The verdicts and the predictor score of the pilot were visible when the final rules were written. The questions, workloads, tests and model were not changed after that. Nothing was changed after the main run started.
 
 ---
 
@@ -81,6 +89,8 @@ In the validation run, package power was 5.2 W when idle and 12.8 W with one bus
 
 ![Speedup against power ratio](../figures/map.png)
 
+**Table 1.** Verdicts of the 90 comparisons in the default power state, with 30 paired runs each, and the range of power ratios (new version over old) within each pattern.
+
 | Pattern | Comparisons | Agree | Diverge | Equivalent energy | Inconclusive | Power ratios |
 |---|---|---|---|---|---|---|
 | Parallelism | 48 | 47 | 0 | 0 | 1 | 1.01 to 1.19 |
@@ -93,6 +103,8 @@ In the validation run, package power was 5.2 W when idle and 12.8 W with one bus
 "Agree" includes changes that made a program slower and used more energy.
 
 **Waiting.** Spinning avoids the delay of waking up, so it finished sooner in every case. It also kept one core busy and drew 2.0 to 2.8 times the power.
+
+**Table 2.** Spinning instead of sleeping, for both kernels and all three waiting times. Ratios are spin over sleep. The intervals are 95% bootstrap intervals over 30 pairs of runs.
 
 | Workload | Wait | Speedup | Energy ratio (95% interval) | Verdict |
 |---|---|---|---|---|
@@ -123,6 +135,8 @@ The extra power did not create new divergences. One comparison diverged (`poll` 
 
 ![Predicted and measured power ratios](../figures/predictor.png)
 
+**Table 3.** Signs of the energy change predicted for kernels that were left out of the fit. The rule says that energy follows time. A comparison counts as decided if its verdict is that time and energy agree or diverge.
+
 | Comparisons | Decided | Model: signs right | Rule: signs right | Model: mean absolute log error | Rule: mean absolute log error |
 |---|---|---|---|---|---|
 | All | 88 | 87 | 84 | 0.040 | 0.105 |
@@ -138,10 +152,6 @@ The split by pattern was not planned, but it matters. Every divergence comes fro
 Energy was equivalent within 5% in 1 of 90 comparisons: twelve instead of six workers on the smallest `lock` task. Equal energy is rare because most changes altered the time.
 
 The power ratio was equivalent to 1 in 42 of 90 comparisons, which supports "energy follows time" for them. That covers 9 of 9 for access order, 5 of 6 for allocation, 10 of 12 for SMT, 4 of 9 for vectorisation, 14 of 48 for parallelism and none for waiting. With boost off it held in 4 of 33. In the other comparisons power was not shown to be equal. That does not mean the difference was large.
-
-### 4.6 What it means
-
-On this laptop, making ordinary code faster also saved energy. The advice that follows is narrow: avoid spinning for waits of a millisecond or more, and do not split small tasks over many workers. Both can be checked with a timer and a count of busy cores.
 
 ---
 
@@ -171,26 +181,59 @@ On this laptop, making ordinary code faster also saved energy. The advice that f
 
 ---
 
-## 6. Data and code
+## 6. Conclusion
 
-The runs, tables and figures are in `results/` and `docs/figures/`. `joulegap report --study main` rebuilds them from the raw log.
+- **RQ1.** Only one of six patterns diverged. Spinning instead of sleeping used 1.4 to 2.6 times the energy in 4 of 6 comparisons, although it finished sooner.
+- **RQ2.** Undecided. With boost off, extra workers raised power more and spinning raised it less.
+- **RQ3.** Speedup and busy cores predicted 87 of 88 signs, but the simple rule reached 84. The advantage rests on one kernel in two languages.
+- **RQ4.** Equal energy was rare, because most changes altered the time. Equal power was shown in 42 of 90 comparisons.
+
+For this laptop the practical advice is narrow: avoid spinning for waits of a millisecond or more, and do not split small tasks over many workers. Other machines need their own measurements.
+
+---
+
+## Broader impact
+
+The results could be read as a general licence to optimise for time only. They support that for one laptop and a few kernels, not for servers, phones or whole applications. The tool changes a power plan for a while and restores it. It sends nothing over the network, and the published runs contain no personal data.
+
+---
+
+## Use of AI
+
+Claude Code, an AI coding assistant from Anthropic, did most of the work under the author's direction. It wrote the code of the tool and the website, planned and ran the experiments on the author's laptop, searched for related work, analysed the results and wrote this text. The author supplied the idea, the requirements and the machine. The author is responsible for the content.
+
+---
+
+## Code and data
+
+Everything is at [github.com/tanisheesh/joulegap](https://github.com/tanisheesh/joulegap): code, protocol, raw runs, tables and figures. The code is meant for release under the GPL-3.0, and the measurements come from the author's own machine. These commands repeat the study and rebuild its tables:
+
+```bash
+uv sync
+cargo build --release --manifest-path rust/Cargo.toml
+uv run joulegap doctor && uv run joulegap validate
+uv run joulegap experiment --study my-study
+uv run joulegap report --study my-study
+```
+
+`uv run joulegap report --study main` rebuilds the published tables and figures from the raw log.
 
 ---
 
 ## References
 
-1. N. van Kempen et al. It's Not Easy Being Green: On the Energy Efficiency of Programming Languages. [arXiv:2410.05460](https://arxiv.org/abs/2410.05460)
-2. S. Queiroz de Medeiros, M. Borges Nogueira, G. Quezado. Investigating the Energy Consumption of C++ and Java Solutions Mined from a Programming Contest Site. [arXiv:2412.14877](https://arxiv.org/abs/2412.14877)
-3. P. Rani et al. Can We Make Code Green? Understanding Trade-Offs in LLMs vs. Human Code Optimizations. [arXiv:2503.20126](https://arxiv.org/abs/2503.20126)
-4. H. Wang, H. Li, S. H. Tan. Understanding the Energy Impact of Software Refactoring. [arXiv:2608.06620](https://arxiv.org/abs/2608.06620)
-5. Aneggi et al. Performance Antipatterns: Angel or Devil for Power Consumption? [arXiv:2602.12079](https://arxiv.org/abs/2602.12079)
-6. M. Kambadur, M. A. Kim. An Experimental Survey of Energy Management Across the Stack. OOPSLA 2014. [doi:10.1145/2660193.2660196](https://doi.org/10.1145/2660193.2660196)
-7. H. Zhang, H. Hoffmann. Maximizing Performance Under a Power Cap. ASPLOS 2016. [PDF](https://people.cs.uchicago.edu/~hankhoffmann/zhang-asplos2016.pdf)
-8. P. Petoumenos et al. Power Capping: What Works, What Does Not. ICPADS 2015. [doi:10.1109/ICPADS.2015.72](https://doi.org/10.1109/ICPADS.2015.72)
-9. B. Falsafi, R. Guerraoui, J. Picorel, V. Trigonakis. Unlocking Energy. USENIX ATC 2016. [USENIX](https://www.usenix.org/conference/atc16/technical-sessions/presentation/falsafi)
-10. R. Schöne et al. Energy Efficiency Aspects of the AMD Zen 2 Architecture. [arXiv:2108.00808](https://arxiv.org/abs/2108.00808)
-11. J. Diamond, V. Stoico. What Is the Cost of Energy Monitoring? EASE 2026. [arXiv:2604.26815](https://arxiv.org/abs/2604.26815)
-12. S. Rajput. CodeGreen: Towards Improving Precision and Portability in Software Energy Measurement. [arXiv:2603.17924](https://arxiv.org/abs/2603.17924)
+1. N. van Kempen, H.-J. Kwon, D. T. Nguyen, E. D. Berger. It's Not Easy Being Green: On the Energy Efficiency of Programming Languages. ASE 2025. [arXiv:2410.05460](https://arxiv.org/abs/2410.05460)
+2. S. Queiroz de Medeiros, M. Borges Nogueira, G. Quezado. Investigating the Energy Consumption of C++ and Java Solutions Mined from a Programming Contest Site. arXiv, 2024. [arXiv:2412.14877](https://arxiv.org/abs/2412.14877). Abstract and conclusion read.
+3. P. Rani, J.-A. Bard, J. Sallou, A. Boll, T. Kehrer, A. Bacchelli. Can We Make Code Green? Understanding Trade-Offs in LLMs vs. Human Code Optimizations. arXiv, 2025. [arXiv:2503.20126](https://arxiv.org/abs/2503.20126). Abstract and conclusion read.
+4. H. Wang, H. Li, S. H. Tan. Understanding the Energy Impact of Software Refactoring: A Workload-Aware Study of Controlled Examples and Real-World Commits. arXiv, 2026. [arXiv:2608.06620](https://arxiv.org/abs/2608.06620). Abstract and conclusion read.
+5. A. Aneggi, V. Stoico, A. Janes. Performance Antipatterns: Angel or Devil for Power Consumption? arXiv, 2026. [arXiv:2602.12079](https://arxiv.org/abs/2602.12079)
+6. M. Kambadur, M. A. Kim. An Experimental Survey of Energy Management Across the Stack. OOPSLA 2014. [doi:10.1145/2660193.2660196](https://doi.org/10.1145/2660193.2660196). Read in parts.
+7. H. Zhang, H. Hoffmann. Maximizing Performance Under a Power Cap: A Comparison of Hardware, Software, and Hybrid Techniques. ASPLOS 2016. [PDF](https://people.cs.uchicago.edu/~hankhoffmann/zhang-asplos2016.pdf). Abstract read.
+8. P. Petoumenos, L. Mukhanov, Z. Wang, H. Leather, D. S. Nikolopoulos. Power Capping: What Works, What Does Not. ICPADS 2015. [doi:10.1109/ICPADS.2015.72](https://doi.org/10.1109/ICPADS.2015.72). Abstract and conclusion read.
+9. B. Falsafi, R. Guerraoui, J. Picorel, V. Trigonakis. Unlocking Energy. USENIX ATC 2016. [USENIX](https://www.usenix.org/conference/atc16/technical-sessions/presentation/falsafi). Read in parts.
+10. R. Schöne, T. Ilsche, M. Bielert, M. Velten, M. Schmidl, D. Hackenberg. Energy Efficiency Aspects of the AMD Zen 2 Architecture. arXiv, 2021. [arXiv:2108.00808](https://arxiv.org/abs/2108.00808). Read in parts.
+11. J. Diamond, V. Stoico. What Is the Cost of Energy Monitoring? An Empirical Study on the Overhead of RAPL-Based Tools. EASE 2026. [arXiv:2604.26815](https://arxiv.org/abs/2604.26815). Abstract and conclusion read.
+12. S. Rajput, T. Sharma. CodeGreen: Towards Improving Precision and Portability in Software Energy Measurement. arXiv, 2026. [arXiv:2603.17924](https://arxiv.org/abs/2603.17924). Abstract and conclusion read.
 
 ---
 
