@@ -9,8 +9,6 @@
 <p align="center">
   <a href="https://joulegap.tanisheesh.in"><strong>Live Demo</strong></a> ·
   <a href="https://joulegap.tanisheesh.in/api-docs">API Docs</a> ·
-  <a href="docs/USAGE.md">Usage</a> ·
-  <a href="docs/PROTOCOL.md">Protocol</a> ·
   <a href="docs/ARCHITECTURE.md">Architecture</a> ·
   <a href="docs/SETUP.md">Setup</a> ·
   <a href="docs/DECISIONS.md">Decisions</a>
@@ -55,18 +53,21 @@ On Windows it reads the processor's own energy counters without administrator ri
 
 ---
 
-## Results
+## By the numbers
 
-One laptop (AMD Ryzen 5 5625U, Windows 11), 90 comparisons, 30 runs each. Ratios are new version over old, for the whole processor package.
+One laptop (AMD Ryzen 5 5625U, Windows 11). Ratios are new version over old, for the whole processor package.
+
+| Metric | Value | Source |
+|---|---|---|
+| Comparisons | 90 across 6 patterns, 30 paired runs each | [`study.json`](results/main/study.json), [`comparisons.csv`](results/main/comparisons.csv) |
+| Time and energy moved the same way | 84 of 90 | [`summary.json`](results/main/summary.json) |
+| Faster but used more energy | 4 of 90, all of them spinning instead of sleeping, up to 2.6 times the energy | [`comparisons.csv`](results/main/comparisons.csv) |
+| Power ratio outside waiting | 0.95 to 1.19 | [`summary.json`](results/main/summary.json) |
+| Slower and used more energy, outside waiting | All 25 changes that ran slower, and all of them added workers | [`summary.json`](results/main/summary.json) |
+| Signs predicted on unseen kernels | 87 of 88, against 84 for "energy follows time". Outside waiting 81 against 82 | [`summary.json`](results/main/summary.json) |
+| Effect of the power limit | Inconclusive | [`summary.json`](results/main/summary.json) |
 
 ![Speedup against power ratio for six patterns](docs/figures/map.png)
-
-- **Energy mostly followed time.** Time and energy moved in the same direction in 84 of 90 comparisons.
-- **Waiting was the exception.** Spinning instead of sleeping reacted faster but used more energy in 4 of 6 comparisons, up to 2.6 times as much.
-- **Outside waiting, power barely moved.** Power ratios stayed between 0.95 and 1.19, because one busy core already drew almost as much as twelve threads.
-- **More workers could be slower and cost more.** All 25 changes outside waiting that ran slower also used more energy. More than half were runs on the smallest task size.
-- **The predictor helped only for waiting.** It got 87 of 88 signs right, against 84 for "energy follows time". Outside waiting the simple rule was right 82 of 82 times and the model 81.
-- **The power limit question stays open.** With boost turned off, extra workers raised power more, but spinning raised it less. The planned overall estimate is inconclusive.
 
 The [paper draft](docs/paper/draft.md) has the numbers with intervals. The raw runs are in [`results/main`](results/main).
 
@@ -103,16 +104,17 @@ A result that is not significant only means that the data could not decide. Sayi
 **Why a model with two parameters?**
 There are only thirteen workloads, and the model must predict kernels it has not seen. More parameters would fit noise.
 
-More in [Decisions](docs/DECISIONS.md).
+**What would you improve next?**
+Repeat the study on a second machine without a tight power limit, and check the counter against a wall-power meter. Until then every conclusion rests on one laptop.
 
 ---
 
 ## Citation
 
-GitHub's "Cite this repository" button uses [CITATION.cff](CITATION.cff).
+If you use joulegap in your research, please cite it:
 
 ```bibtex
-@software{poddar_joulegap,
+@software{tanisheesh_joulegap,
   author = "Poddar, Tanish",
   title  = "joulegap",
   year   = "2026",
@@ -126,19 +128,18 @@ GitHub's "Cite this repository" button uses [CITATION.cff](CITATION.cff).
 
 | Document | Description |
 |---|---|
-| [Usage](docs/USAGE.md) | Commands, examples and exit codes |
+| [PRD](docs/PRD.md) | Problem, acceptance criteria, edge cases, cost and success metrics |
+| [Architecture](docs/ARCHITECTURE.md) | Components, measurement sequence, saved files, API and limits |
+| [Decisions](docs/DECISIONS.md) | Choices, trade-offs, reversal triggers and dependency licences |
 | [Protocol](docs/PROTOCOL.md) | Study rules, fixed before the main run |
-| [Architecture](docs/ARCHITECTURE.md) | Components, measurement sequence and saved files |
-| [Decisions](docs/DECISIONS.md) | Choices, trade-offs and dependency licences |
+| [Usage](docs/USAGE.md) | Commands, examples and exit codes |
 | [Setup](docs/SETUP.md) | Install from source, run the checks, repeat the study, run the website |
-| [Release](docs/DEPLOY.md) | How a release is made and how the website is deployed |
-| [PRD](docs/PRD.md) | Goals, requirements and limits of scope |
-| [Research plan](docs/research/RESEARCH.md) | The original plan |
+| [Deploy](docs/DEPLOY.md) | Hosting, releases, smoke checks, rollback and incident steps |
 | [Sources](docs/research/SOURCES.md) | Papers read and searches made |
-| [Accessibility](ACCESSIBILITY.md) | Accessibility of the website |
 | [Contributing](CONTRIBUTING.md) | Workflow, checks and commit style |
 | [Changelog](CHANGELOG.md) | Release history |
-| [Security](SECURITY.md) | How to report a vulnerability |
+| [Security](SECURITY.md) | How to report a vulnerability, and automatic controls |
+| [Accessibility](ACCESSIBILITY.md) | Accessibility of the website |
 
 ---
 

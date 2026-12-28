@@ -2,7 +2,7 @@
 
 All notable changes to **joulegap** are documented here.
 
-This format is based on [Keep a Changelog](https://keepachangelog.com), and releases follow [Semantic Versioning](https://semver.org).
+This format is based on [Keep a Changelog](https://keepachangelog.com), and versions have two numbers: `MAJOR.MINOR`, starting at `1.0`.
 
 ---
 
@@ -22,6 +22,15 @@ This format is based on [Keep a Changelog](https://keepachangelog.com), and rele
 ### 🐛 Fixed
 - `compare` starts programs given as a relative path with forward slashes on Windows
 - The tests no longer wait for the charger when a laptop runs on battery
+- Search engines can read the API reference of the website
+
+### 💀 Removed
+- `runs.parquet`, which repeated `runs.jsonl`
+
+### 👆 Dependencies
+- Tested with Python 3.12 and 3.15
+
+---
 
 [Unreleased]: https://github.com/tanisheesh/joulegap/commits/main
 

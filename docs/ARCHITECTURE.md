@@ -4,7 +4,7 @@ How the parts fit together, what is measured when, and what is saved.
 
 ---
 
-## 1. Stack
+## 1. Stack & Runtime
 
 | Layer | Technology | Notes |
 |---|---|---|
@@ -12,12 +12,12 @@ How the parts fit together, what is measured when, and what is saved.
 | Kernels | Rust | One binary, pinned worker threads |
 | Meter | Windows EMI through `ctypes`, Linux powercap, fake backend | No kernel driver |
 | Analysis | Polars, NumPy, SciPy, Matplotlib | Reads saved runs only |
-| Storage | JSON Lines while running, Parquet and CSV for results | Append-only log |
+| Storage | JSON Lines for runs, CSV and JSON for results | Append-only log |
 | Website | Next.js, TypeScript, Tailwind CSS, on Vercel | Static pages, no database |
 
 ---
 
-## 2. Components
+## 2. System Topology & Components
 
 ```mermaid
 flowchart LR
@@ -51,11 +51,9 @@ rust/            Rust kernels
 web/             website
   scripts/       writes results/main to src/data/results.json
   src/app/       pages and routes
-  src/components/ building blocks (ui) and parts of this site (features)
+  src/components/ building blocks and page shell (ui), parts of this site (features)
   src/lib/       numbers, chart geometry, site details
 ```
-
-The website has one API route. `GET /api/health` returns `200` with `{"status": "ok", "service", "uptimeSeconds", "timestamp", "checks"}` and is never cached. Its description is at `/api/openapi.json` and `/api-docs`.
 
 ---
 
@@ -103,7 +101,6 @@ The plan depends only on the design and the seed. After an interruption the same
 | `results/validation.json` | Meter check from idle to full load |
 | `results/<study>/study.json` | Settings, unit counts, machine, power plan, commit |
 | `results/<study>/runs.jsonl` | Every attempt, including failed and disturbed ones |
-| `results/<study>/runs.parquet` | The same attempts as a table |
 | `results/<study>/comparisons.csv` | Ratios, intervals, corrected p-values and verdicts |
 | `results/<study>/predictions.csv` | Predicted and measured energy ratios |
 | `results/<study>/variation.csv`, `exclusions.csv`, `summary.json` | Noise per configuration, dropped attempts, headline counts |
@@ -118,20 +115,66 @@ The plan depends only on the design and the seed. After an interruption the same
 
 ---
 
-## 7. Safety and failure handling
+## 7. State, resuming and concurrency
+
+- **Resuming:** the plan is a function of design and seed. A run is identified by its block, state and configuration, so a finished one is never repeated.
+- **One study at a time:** runs are measured one after another. Two at once would add to each other's energy.
+- **Mixed designs:** a study folder refuses settings that differ from the saved ones.
+- **Caching on the website:** pages are static. `/api/openapi.json` and `/api-docs` are cached for 5 minutes and `/llms.txt` for an hour. `/api/health` is never cached.
+
+---
+
+## 8. API Contracts
+
+The tool has no web API. The website has these routes, all public and read-only. None takes any input.
+
+| Method | Route | Response |
+|---|---|---|
+| `GET` | `/api/health` | `200 { status: "ok", service, uptimeSeconds, timestamp, checks }`, or `503` with `status: "degraded"` |
+| `GET` | `/api/openapi.json` | `200` with the OpenAPI 3.1 description |
+| `GET` | `/api-docs` | `200` with the reference as a page |
+| `GET` | `/llms.txt`, `/robots.txt`, `/sitemap.xml` | `200` with text for crawlers |
+| `GET` | `/indexnow-key.txt` | `200` with the key, or `404` if none is set |
+
+---
+
+## 9. Security Controls
+
+- **Secrets:** the tool has none. The website has one optional server variable, `INDEXNOW_KEY`, which is public by design.
+- **Commands:** programs start from an argument list, never through a shell.
+- **System changes:** only a temporary copy of the power plan. No driver, no firmware setting, no administrator rights.
+- **Network:** the tool uses none.
+- **Website input:** the form is evaluated in the browser. Nothing reaches a server.
+- **HTTP headers:** `web/vercel.json` sets `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy` and `Strict-Transport-Security`. `web/next.config.ts` sets the content security policy. The script behind `/api-docs` is pinned to a version and checked by its hash.
+
+---
+
+## 10. Error Handling, Reliability & Observability
 
 | Failure | Behaviour |
 |---|---|
-| Workload hangs | Killed with its children after the timeout, recorded as failed |
+| Workload hangs | Killed with its children after 60 s, recorded as failed with its error |
+| Machine is busy | The run waits up to ten times for a quiet second, then is marked as disturbed and repeated |
 | Crash while the processor limit is active | Plan restored in a `finally` block. A state file lets `restore-power` repair a hard stop |
 | Counter overflow | Handled for Linux powercap, whose counters wrap |
 | Laptop would go to sleep | Sleep is blocked while the study runs |
 
-Commands are started from an argument list, never through a shell. Nothing uses the network.
+Every attempt is in `runs.jsonl` with its status, background CPU, temperature and clock. The website reports its state at `/api/health`, and the footer shows it.
 
 ---
 
-## 8. Limits
+## 11. Performance Budgets & Scale Ceilings
+
+| Parameter | Value now | At 10 times the size | Next step |
+|---|---|---|---|
+| Study length | 90 comparisons with 30 runs in 4.4 hours | About two days of an idle laptop | Fewer sizes, or several machines |
+| Run log | 4,809 attempts, read into memory at once | Still small | Read it in parts |
+| Correction for many tests | Holm over 90 comparisons | Small effects end up inconclusive more often | Plan fewer comparisons per question |
+| Chart on the website | 90 marks in one SVG | Marks overlap | Show one pattern at a time |
+
+---
+
+## 12. Measurement limits
 
 | Limit | Consequence |
 |---|---|
@@ -139,6 +182,15 @@ Commands are started from an argument list, never through a shell. Nothing uses 
 | Package energy only | Disk and screen are invisible, memory probably too |
 | Readings may be modelled rather than measured | Ratios are more trustworthy than absolute joules |
 | The profiler samples Python stacks | Time in native code is charged to the Python function that called it |
+
+---
+
+## 13. Explicit Scope Cuts
+
+- **GPU energy:** other counters and other questions.
+- **macOS:** no counter with the same meaning for normal users.
+- **Accounts, uploads or a database on the website:** it shows one finished study.
+- **Automatic code changes:** the project asks when a change pays.
 
 ---
 

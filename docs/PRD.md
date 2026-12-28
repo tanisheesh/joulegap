@@ -2,13 +2,14 @@
 
 | Field | Value |
 |---|---|
-| **Status** | 1.0.0, not yet published |
+| **Status** | Live. Version 1.0 is not tagged yet |
 | **Owner** | Tanish Poddar |
+| **Live URL** | [joulegap.tanisheesh.in](https://joulegap.tanisheesh.in) |
 | **One-liner** | Measure when making code faster also saves energy, when it does not, and predict which case you are in |
 
 ---
 
-## 1. Problem
+## 1. Problem & Quantified Impact
 
 Developers usually optimise for time and assume that energy follows. Energy is power times time, so that holds only while power stays put. A faster version uses more energy exactly when its power ratio is larger than its speedup. Published studies disagree on how often this happens, and checking it on your own code takes care: background load, warm-up and noise can all be larger than the effect.
 
@@ -16,11 +17,13 @@ Developers usually optimise for time and assume that energy follows. Energy is p
 |---|---|---|
 | Checking a machine | By hand, or not at all | `joulegap doctor` tests meter, power, load and stability |
 | Comparing two versions | One run each, read two numbers | Random order, intervals and a verdict |
-| "No difference" | Read from a non-significant test | Shown with an equivalence test |
+| "No difference" | Read from a non-significant test | Shown with an equivalence test, 5% margin |
+| Assuming that energy follows time | Wrong direction in 4 of the 90 measured comparisons, by up to 2.6 times | The verdict "diverges" names them |
+| Repeating a study | Settings and raw runs often missing | One command rebuilds every table from 4,809 logged attempts |
 
 ---
 
-## 2. Goals
+## 2. Goals (MVP)
 
 1. `doctor`, `compare` and `profile` work on a Windows laptop with no administrator rights and no added driver.
 2. The study covers six patterns and gives every comparison an interval and a verdict.
@@ -30,16 +33,16 @@ Developers usually optimise for time and assume that energy follows. Energy is p
 
 ---
 
-## 3. Non-Goals
+## 3. Non-Goals (Explicit Scope Cuts)
 
 - **Optimising code automatically.** The project asks when a change pays, not how to make it.
 - **Energy per function below a millisecond.** The counters are too slow for it.
 - **Whole-computer energy.** The counters cover the processor package only.
-- **Claims about other machines.** The study runs on one laptop.
+- **Claims about other machines.** The study runs on one laptop. A second machine would change this.
 
 ---
 
-## 4. Users
+## 4. Users & Personas
 
 **Primary:** performance engineers and researchers who want to know whether an optimisation also saves energy.
 
@@ -86,7 +89,7 @@ Developers usually optimise for time and assume that energy follows. Energy is p
 
 ---
 
-## 7. Edge Cases & Failures
+## 7. Edge-Case & Failure Behavior Matrix
 
 | Scenario | Behaviour |
 |---|---|
@@ -98,29 +101,58 @@ Developers usually optimise for time and assume that energy follows. Energy is p
 
 ---
 
-## 8. Non-Functional Requirements
+## 8. Non-Functional Requirements & Budgets
 
 - **Safety:** no kernel driver, no firmware or voltage changes, no administrator rights.
 - **Privacy:** no network access. Machine details are limited to what affects the measurement.
 - **Reproducibility:** locked dependencies, fixed seeds, raw runs kept.
-- **Cost:** none. The study needs only several hours of an idle laptop.
+- **Time limits:** 60 s for a study run, 600 s for a `compare` run. Both stop the program and its children.
+- **Website:** WCAG 2.1 AA, no sideways scrolling at 375 px and 1280 px, and all text readable without JavaScript.
 
 ---
 
-## 9. Risks
+## 9. Unit Economics & Quota Budget
 
-| Risk | Response |
-|---|---|
-| Energy follows time everywhere | Still a useful result, because equivalence is tested directly |
-| The package power limit hides differences | Repeat part of the study in a reduced processor state |
-| One laptop is weak evidence | Say so in the abstract, and make the study easy to repeat |
+joulegap calls no paid service and no language model. Its cost is time on an idle laptop.
+
+| Resource | Limit | Measured use | Note |
+|---|---|---|---|
+| Laptop time | None | 4.4 hours for the full study, about 2 s per run | A stopped study continues where it was |
+| Disk | None | 3 MB for the results of the full study | Runs, tables and settings |
+| GitHub Actions | Free for public repositories, 25 minutes per CI job | About 3 minutes per push | |
+| Website | One small function, all pages static | No database and no stored data | Changes outside `web/` start no build |
 
 ---
 
-## 10. Later
+## 10. Success Metrics & Instrumentation
 
-- Results from more machines, including one without a tight power limit.
-- A comparison with a wall-power meter.
+| Metric | Target | Result | How measured |
+|---|---|---|---|
+| Runs lost in the main study | 0 failed | 0 failed, 4 disturbed and repeated | `results/main/exclusions.csv` |
+| Decided comparisons | Most of 90 | 89 of 90 have a verdict, 1 is inconclusive | `results/main/summary.json` |
+| Published numbers can be rebuilt | No difference | No difference | `joulegap report --study main`, then `git diff` |
+| Website matches the results | Always | Checked in CI | `tests/test_web.py` |
+| Accessibility | 0 violations of WCAG 2.1 A and AA | 0 | Playwright with axe in CI |
+
+---
+
+## 11. Risks, Assumptions & Open Questions
+
+| Item | Impact | Mitigation / Status |
+|---|---|---|
+| Energy follows time everywhere | Medium | Did not happen for waiting. Equivalence is tested directly, so it would still be a result |
+| The package power limit hides differences | High | Part of the study was repeated with boost off. The overall estimate is inconclusive |
+| One laptop is weak evidence | High | Stated in the abstract. The study is easy to repeat |
+| The counter may be modelled, not measured | Medium | Ratios are reported first. A wall-power meter is still missing |
+| Does the predictor hold for other workloads? | Medium | Open. Its whole advantage came from one pattern |
+
+---
+
+## 12. Future Roadmap
+
+- **More machines**, including one without a tight power limit. Needs the hardware.
+- **A comparison with a wall-power meter.** Needs the meter.
+- **Short tasks**, where the processor may exceed its sustained power limit. Needs a new way to start and stop the measurement.
 
 ---
 

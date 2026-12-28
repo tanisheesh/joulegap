@@ -1,21 +1,48 @@
-# Releasing joulegap
+# Deploying joulegap
 
-joulegap is a command-line tool with a website. This page covers releases and the website. For development see [SETUP.md](SETUP.md).
+> **Live:** [joulegap.tanisheesh.in](https://joulegap.tanisheesh.in) · **Host:** Vercel · **Auto-deploy:** on push to `main`
 
----
-
-## 1. What a release contains
-
-| Part | Where it goes | How |
-|---|---|---|
-| Source and release notes | GitHub Releases | `.github/workflows/release.yml` on a version tag |
-| Archive with a DOI | Zenodo | The same workflow, if the `ZENODO_TOKEN` secret is set |
-| Python package | Not published | See section 4 |
-| Website | Vercel | See section 6 |
+joulegap is a command-line tool with a website. This page covers both. For development see [SETUP.md](SETUP.md).
 
 ---
 
-## 2. Before a release
+## 1. Production Topology & Resource Limits
+
+| Component | Host / Service | Region & Runtime | Limits |
+|---|---|---|---|
+| Website | Vercel, project `joulegap`, root directory `web` | `bom1`, Node.js 24 from `web/.nvmrc` | Static pages and two small routes. No database |
+| DNS & TLS | GoDaddy to Vercel | `joulegap.tanisheesh.in` | `CNAME` to `cname.vercel-dns.com`, certificate from Vercel |
+| Source and release notes | GitHub Releases | `.github/workflows/release.yml` on a version tag | Two-number tags only |
+| Archive with a DOI | Zenodo | The same workflow, if the secret `ZENODO_TOKEN` is set | A record is permanent |
+| Python package | Not published | See section 3 | |
+
+---
+
+## 2. Production Environment Variables
+
+| Variable | Required | Where | Sensitivity |
+|---|---|---|---|
+| `NEXT_PUBLIC_APP_URL` | No | Vercel, Production and Preview | Public address of the site |
+| `INDEXNOW_KEY` | No | Vercel, and as a repository variable on GitHub with the same value | Low. The site shows it at `/indexnow-key.txt` |
+| `ZENODO_TOKEN` | Only for a DOI | GitHub repository secret | High. Allows publishing on Zenodo |
+
+A changed variable reaches the site only with the next deployment.
+
+---
+
+## 3. Deploy & Release
+
+### Website
+
+A push to `main` goes live, and a pull request gets a preview. Changes outside `web/` do not start a build. The settings of the project come from the setup toolkit:
+
+```powershell
+..\setup-toolkit\scripts\setup-vercel-project.ps1 -Project "joulegap" -RepoPath . -Region "bom1" -IgnoreDocsOnlyBuilds
+```
+
+### Release
+
+Versions have two numbers: `1.0`, `1.1`, and `2.0` for a big change. Only `rust/Cargo.toml` and `web/package.json` need a third one, which is always `.0`. First rebuild everything:
 
 ```bash
 uv run ruff check . && uv run mypy . && uv run pytest -q
@@ -24,59 +51,82 @@ uv run joulegap report --study main
 git diff --exit-code results docs/figures
 ```
 
-The last two commands rebuild the published tables and figures. A difference means the saved results and the code no longer match.
+A difference in the last step means that the saved results and the code no longer match.
 
-Then update the version in `pyproject.toml`, `rust/Cargo.toml` and `CITATION.cff`, and move the entries in `CHANGELOG.md` under the new version.
-
----
-
-## 3. Release
+Then set the version in `pyproject.toml`, `src/joulegap/__init__.py`, `rust/Cargo.toml`, `web/package.json`, `web/src/app/api/openapi.json/route.ts` and `CITATION.cff`. Add `date-released` to `CITATION.cff`, and move the entries in `CHANGELOG.md` under the new version with the date. Push the tag:
 
 ```bash
-git tag v1.0.0
-git push origin v1.0.0
+git tag v1.0 && git push origin v1.0
 ```
 
----
+If Zenodo was too slow, `gh workflow run release.yml -f tag=v1.0` finishes the release without a second DOI.
 
-## 4. PyPI
+### PyPI
 
 The package is not published. The wheel contains only the Python code, so `experiment` would still need the Rust kernels built from source.
 
 ---
 
-## 5. Undo a release
+## 4. Migrations & Backups
 
-Delete the GitHub release and publish a fixed version under a new number. A Zenodo record cannot be deleted, so check the archive before tagging.
+There is no database. The results are files in this repository, so Git is their backup. A study writes to its own folder and never changes an older one.
 
 ---
 
-## 6. Website
+## 5. Custom Domain & Security Headers
 
-| | |
-|---|---|
-| Address | [joulegap.tanisheesh.in](https://joulegap.tanisheesh.in) |
-| Host | Vercel, project `joulegap`, connected to this repository |
-| Root directory | `web` |
-| Node.js | 24, from `web/.nvmrc` |
-| Region | `bom1` |
-| DNS | `CNAME` from `joulegap` to `cname.vercel-dns.com` |
-| Variables | `NEXT_PUBLIC_APP_URL` (public address), `INDEXNOW_KEY` (search indexing) |
+```powershell
+..\setup-toolkit\scripts\setup-subdomain.ps1 -Subdomain "joulegap" -Platform Vercel -VercelProject "joulegap"
+```
 
-A push to `main` goes live, and a pull request gets a preview. Changes outside `web/` do not start a build.
+- **By hand:** add the domain to the project on Vercel, then point the `CNAME` record `joulegap` to `cname.vercel-dns.com`.
+- **Security headers:** `web/vercel.json` and, for the content security policy, `web/next.config.ts`. [ARCHITECTURE.md](ARCHITECTURE.md) lists them.
 
-Check a deployment:
+---
+
+## 6. Post-Deploy Smoke Verification
 
 ```bash
-curl -s https://joulegap.tanisheesh.in/api/health                # "status":"ok"
-curl -sI https://joulegap.tanisheesh.in | grep -i content-security
+curl -fsS https://joulegap.tanisheesh.in/api/health        # "status":"ok"
+curl -sI https://joulegap.tanisheesh.in | grep -iE "content-security|x-frame-options|x-content-type|strict-transport|referrer-policy"
+curl -s -o /dev/null -w "%{http_code}\n" https://joulegap.tanisheesh.in/no-such-page   # 404
+curl -s https://joulegap.tanisheesh.in/robots.txt | grep openapi.json
 # INDEXNOW_KEY tells the tests that this site has a key. Any value works
 cd web && INDEXNOW_KEY=set BASE_URL=https://joulegap.tanisheesh.in pnpm test:e2e
 ```
 
-To go back, open the project on Vercel, choose the last good deployment and select *Instant Rollback*. Then revert the commit on `main`.
+The last command opens the live site at 375 px and 1280 px and also checks for console errors.
 
-The workflow `seo-ping.yml` tells Bing and IndexNow about changes to the site after Vercel has deployed them. It needs the repository variable `INDEXNOW_KEY` on GitHub with the same value as on Vercel, and the address of the site as the homepage of the repository. Without them it does nothing.
+---
+
+## 7. Rollback Procedure
+
+| Layer | Action |
+|---|---|
+| Website | On Vercel open the last good deployment and choose *Instant Rollback* |
+| Code | Revert the commit on `main`, with the reason in its message. Otherwise the next push deploys the fault again |
+| Release | Publish a fixed version under the next number. Tags are protected, and a Zenodo record cannot be deleted |
+
+---
+
+## 8. Incident Runbooks
+
+| Incident | Action |
+|---|---|
+| The footer shows *System Degraded* | Open `/api/health`, then the logs of the project on Vercel. Roll back if a deployment caused it |
+| `/api-docs` stays empty | The CDN or the hash of the viewer changed. Update version and hash in `web/src/app/api-docs/route.ts` |
+| A build fails after a dependency update | Revert the update. The live site stays on the last good deployment |
+| A secret may have leaked | Revoke it at the provider, replace it on GitHub or Vercel, deploy again, then check Secret Scan |
+| The laptop keeps the reduced power plan after a crash | `uv run joulegap restore-power` |
+
+---
+
+## 9. Monitoring & Automated Maintenance
+
+- **Logs and errors:** the project on Vercel.
+- **State:** `/api/health`, also shown in the footer.
+- **Search engines:** `seo-ping.yml` tells Bing and IndexNow about a change after Vercel has deployed it. It needs `INDEXNOW_KEY` and the homepage of the repository on GitHub.
+- **Maintenance:** Renovate, CodeQL, Gitleaks and a weekly report run from `.github/workflows/`.
 
 ---
 

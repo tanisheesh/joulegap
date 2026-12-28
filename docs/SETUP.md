@@ -1,5 +1,7 @@
 # Local Setup: joulegap
 
+> **Just want to see the results?** Open [joulegap.tanisheesh.in](https://joulegap.tanisheesh.in). It needs no setup.
+
 How to install joulegap from source, run the checks and fix common problems.
 
 ---
@@ -46,7 +48,7 @@ On a machine without a meter, set `JOULEGAP_METER=fake` first. The energy values
 
 ---
 
-## 4. Verification
+## 4. Run Verification & Full Test Suite
 
 These are the checks CI runs:
 
@@ -69,7 +71,9 @@ pnpm exec playwright install chromium
 pnpm lint && pnpm format:check && pnpm typecheck && pnpm test && pnpm build && pnpm test:e2e
 ```
 
-`pnpm dev` starts it at `http://localhost:3000`. Two optional variables are explained in `web/.env.example`. After a change to `results/main`, export the numbers again from the root of the repository:
+`pnpm dev` starts it at `http://localhost:3000`. Two optional variables are explained in `web/.env.example`. If the `coderabbit` CLI is installed, `coderabbit review --agent --uncommitted` reviews changes before a commit.
+
+After a change to `results/main`, export the numbers again from the root of the repository:
 
 ```bash
 uv run python web/scripts/export_results.py
@@ -92,7 +96,17 @@ The run takes several hours. If it stops, run the same command again and it cont
 
 ---
 
-## 6. Troubleshooting
+## 6. Known Local-Only Limitations
+
+- Virtual machines, WSL and most CI servers have no energy counter. Use the fake meter there.
+- On battery, `doctor` fails and the study waits for the charger.
+- `pnpm dev` and `pnpm start` send the content security policy, but not the other security headers. Vercel adds those from `web/vercel.json`.
+- `/indexnow-key.txt` answers with `404` as long as `INDEXNOW_KEY` is not set.
+- `/api-docs` loads its viewer from a CDN, so it needs an internet connection.
+
+---
+
+## 7. Troubleshooting
 
 | Symptom | Cause | Fix |
 |---|---|---|
@@ -100,13 +114,14 @@ The run takes several hours. If it stops, run the same command again and it cont
 | `Rust kernels not found` | The kernels are not built | Run the `cargo build` command above |
 | `started with different settings` | A study folder already exists with other options | Use the same options or a new `--study` name |
 | The power plan looks wrong after a crash | The experiment was interrupted in its reduced state | `uv run joulegap restore-power` |
+| `Executable doesn't exist` in the browser tests | Playwright has no browser yet | `pnpm exec playwright install chromium` |
 | No meter found on Linux | The powercap files are readable only by root | Give your user read access to `energy_uj` |
 
 ---
 
-## 7. Release
+## 8. Deploy to Production
 
-See [DEPLOY.md](DEPLOY.md).
+See [DEPLOY.md](DEPLOY.md) for hosting, releases, smoke checks and rollback.
 
 ---
 

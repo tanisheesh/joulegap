@@ -56,6 +56,7 @@ Follow these rules on every file you create or change in **joulegap**.
 - **Colours** come from the variables in `web/src/app/globals.css`. Blue and orange carry meaning in the charts. No gradients, glows, glass effects or decorative cards.
 - **Numbers** come from `web/src/data/results.json`, which `web/scripts/export_results.py` writes from `results/main`. Never edit that file by hand. Every conclusion in the text has a check in `tests/test_web.py`.
 - **Types:** no `any`, `@ts-ignore` or `@ts-expect-error`.
+- **API:** describe every route in `/api/openapi.json` and in the `<noscript>` part of `/api-docs`. `robots.ts` must allow `/api/openapi.json`.
 - **Pages** need a title under 60 characters, a description of 150 to 160 characters, a canonical address, and an entry in `sitemap.ts` and `llms.txt`.
 - **Accessibility:** WCAG 2.1 AA, keyboard use, and no sideways scrolling at 375 px and 1280 px.
 
@@ -77,6 +78,8 @@ cargo clippy --release --all-targets --manifest-path rust/Cargo.toml -- -D warni
 cargo test --release --manifest-path rust/Cargo.toml
 ```
 
+If the `coderabbit` CLI is installed, `coderabbit review --agent --uncommitted` gives a review before the commit.
+
 After a change to `results/main`, run `uv run python web/scripts/export_results.py`. For changes in `web/`, run these in that folder:
 
 ```bash
@@ -94,7 +97,8 @@ pnpm test:e2e
 
 - **Commits:** `<emoji> [#issue] [scope:] <present tense lowercase message>`, one change each. See [CONTRIBUTING.md](CONTRIBUTING.md).
 - **Pull requests:** the title uses the commit format, because a squash merge turns it into the commit on `main`. Update docs and tests in the same pull request.
-- **Safety:** never force-push or run `git reset --hard` on `main`.
+- **Versions** have two numbers and start at `1.0` (`1.1`, `1.2`, big change `2.0`). Only `Cargo.toml` and `package.json` write `1.0.0`.
+- **Safety:** never force-push or run `git reset --hard` on `main`. Record the commit and the reason of a production rollback in a commit.
 
 ---
 
