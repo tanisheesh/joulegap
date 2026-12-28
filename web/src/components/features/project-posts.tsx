@@ -9,6 +9,7 @@ const POSTS = [
     site: "LinkedIn",
     href: "https://www.linkedin.com/feed/update/urn:li:share:7543244444175847424",
   },
+  { site: "X", href: "https://x.com/tanisheeshh/status/2137494266293493850" },
   { site: "Threads", href: "https://www.threads.com/@tanisheesh/post/DhfKw-aEXXd" },
   { site: "Bluesky", href: "https://bsky.app/profile/tanisheesh.bsky.social/post/3n5psqko26w2p" },
   { site: "Mastodon", href: "https://mastodon.social/@tanisheesh/117863192680258900" },
