@@ -19,6 +19,11 @@ analysis:
           - "src/joulegap/analysis/**"
           - "src/joulegap/stats.py"
 
+website:
+  - changed-files:
+      - any-glob-to-any-file:
+          - "web/**"
+
 workloads:
   - changed-files:
       - any-glob-to-any-file:

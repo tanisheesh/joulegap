@@ -31,10 +31,13 @@ reviews:
 
   path_filters:
     - "!**/*.lock"
+    - "!**/pnpm-lock.yaml"
     - "!**/uv.lock"
     - "!results/**/*.jsonl"
     - "!**/dist/**"
+    - "!**/.next/**"
     - "!**/coverage/**"
+    - "!**/playwright-report/**"
 
   path_instructions:
     - path: "src/joulegap/{meter,runner.py,experiment}/**"
@@ -44,7 +47,13 @@ reviews:
     - path: "src/joulegap/{analysis,stats.py}/**"
       instructions: |
         - Check that "not significant" is never treated as "equal" and that dropped runs are counted.
-    - path: "tests/**"
+    - path: "**/components/**"
+      instructions: |
+        - Enforce reusable primitives (`components/ui/`) vs feature components (`components/features/`).
+        - Flag AI-slop UI clichés (purple/pink gradients, neon glows, fake hardcoded metrics, emoji UI headings, dead buttons).
+        - Ensure Loading, Empty, Error, and Populated states are all handled.
+        - Check semantic HTML, keyboard focusability, accessibility labels, and responsive overflow safety.
+    - path: "**/{tests,e2e}/**"
       instructions: |
         - Verify real assertions on behavior and edge cases. Flag skipped tests and tests that need an energy meter.
     - path: ".github/workflows/**"
@@ -63,6 +72,12 @@ reviews:
     trivy:
       enabled: true
     osvScanner:
+      enabled: true
+    eslint:
+      enabled: true
+    oxc:
+      enabled: true
+    reactDoctor:
       enabled: true
     ruff:
       enabled: true
