@@ -21,3 +21,17 @@ license: GPL-3.0-or-later
 doi: "10.5281/zenodo.25711630"
 version: "1.0"
 date-released: "2026-12-28"
+preferred-citation:
+  type: article
+  title: "When Does Faster Code Use Less Energy? Power, Speedup and Equivalence on a Power-Limited Laptop"
+  authors:
+    - family-names: "Poddar"
+      given-names: "Tanish"
+      orcid: "https://orcid.org/0009-0008-3809-4192"
+  year: 2026
+  month: 12
+  doi: "10.5281/zenodo.25711729"
+  url: "https://doi.org/10.5281/zenodo.25711729"
+  publisher:
+    name: "Zenodo"
+  notes: "Preprint"

@@ -8,6 +8,9 @@ This format is based on [Keep a Changelog](https://keepachangelog.com), and vers
 
 ## [Unreleased]
 
+### ✨ Added
+- The paper as a [preprint](https://doi.org/10.5281/zenodo.25711729) and as a page on the website
+
 ---
 
 ## [1.0] — 2026-12-28

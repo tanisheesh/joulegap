@@ -134,6 +134,7 @@ The tool has no web API. The website has these routes, all public and read-only.
 | `GET` | `/api/health` | `200 { status: "ok", service, uptimeSeconds, timestamp, checks }`, or `503` with `status: "degraded"` |
 | `GET` | `/api/openapi.json` | `200` with the OpenAPI 3.1 description |
 | `GET` | `/api-docs` | `200` with the reference as a page |
+| `GET` | `/paper`, `/paper.pdf` | `200` with the page and the PDF of the preprint |
 | `GET` | `/llms.txt`, `/robots.txt`, `/sitemap.xml` | `200` with text for crawlers |
 | `GET` | `/indexnow-key.txt` | `200` with the key, or `404` if none is set |
 

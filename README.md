@@ -70,7 +70,7 @@ One laptop (AMD Ryzen 5 5625U, Windows 11). Ratios are new version over old, for
 
 ![Speedup against power ratio for six patterns](docs/figures/map.png)
 
-The [paper draft](docs/paper/draft.md) has the numbers with intervals. The raw runs are in [`results/main`](results/main).
+The [paper](https://joulegap.tanisheesh.in/paper), a preprint, has the numbers with intervals. The raw runs are in [`results/main`](results/main).
 
 ---
 
@@ -112,9 +112,19 @@ Repeat the study on a second machine without a tight power limit, and check the 
 
 ## Citation
 
-If you use joulegap in your research, please cite it:
+If you use the results, please cite the paper, and for the tool the software:
 
 ```bibtex
+@misc{tanisheesh_joulegap_paper,
+  author    = "Poddar, Tanish",
+  title     = "When Does Faster Code Use Less Energy? Power, Speedup and Equivalence on a Power-Limited Laptop",
+  year      = "2026",
+  publisher = "Zenodo",
+  doi       = "10.5281/zenodo.25711729",
+  url       = "https://doi.org/10.5281/zenodo.25711729",
+  note      = "Preprint"
+}
+
 @software{tanisheesh_joulegap,
   author    = "Poddar, Tanish",
   title     = "joulegap",
