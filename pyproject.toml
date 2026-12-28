@@ -53,7 +53,9 @@ ignore = ["PLR2004", "PLR0913"]
 [tool.mypy]
 strict = true
 python_version = "3.12"
-files = ["src", "tests", "web"]
+mypy_path = "src"
+explicit_package_bases = true
+files = ["src", "tests", "web/scripts"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

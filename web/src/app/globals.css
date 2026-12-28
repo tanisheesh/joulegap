@@ -1,0 +1,83 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: light dark;
+  --page: #ffffff;
+  --panel: #f3f6f9;
+  --line: #d5dce3;
+  --ink: #14202b;
+  --quiet: #52606c;
+  --accent: #1b69c4;
+  --blue: #257de0;
+  --orange: #e05a1b;
+  --orange-ink: #ad430d;
+  --wedge: #fbe3d6;
+  --gray: #7b8894;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #0f161d;
+    --panel: #172029;
+    --line: #2d3945;
+    --ink: #e7edf2;
+    --quiet: #a0adb8;
+    --accent: #78b2f5;
+    --blue: #4c97ec;
+    --orange: #f07a41;
+    --orange-ink: #f79a6c;
+    --wedge: #432a1f;
+    --gray: #8c99a5;
+  }
+}
+
+@theme inline {
+  --color-page: var(--page);
+  --color-panel: var(--panel);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-quiet: var(--quiet);
+  --color-accent: var(--accent);
+  --color-blue: var(--blue);
+  --color-orange: var(--orange);
+  --color-orange-ink: var(--orange-ink);
+  --color-wedge: var(--wedge);
+  --color-gray: var(--gray);
+  --container-site: 77.5rem;
+  --font-sans: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-martian-mono), ui-monospace, monospace;
+}
+
+@layer base {
+  html {
+    scroll-padding-top: 1.5rem;
+  }
+
+  body {
+    background: var(--page);
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  button,
+  summary {
+    cursor: pointer;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}

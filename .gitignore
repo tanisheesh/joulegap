@@ -28,5 +28,3 @@ brag-output/
 # Scratch output of ad-hoc runs (published results live in results/)
 /scratch/
 
-# Built landing page
-/web/dist/
