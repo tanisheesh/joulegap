@@ -1,0 +1,175 @@
+{
+ "margin": 0.05,
+ "meter": "windows-emi",
+ "usable_runs": 4650,
+ "pair_noise": {
+  "reduced": {
+   "comparisons": 33,
+   "median_sd": 0.049499882994183085,
+   "p90_sd": 0.127332640141673
+  },
+  "default": {
+   "comparisons": 90,
+   "median_sd": 0.05461191036305238,
+   "p90_sd": 0.10888569822772987
+  }
+ },
+ "idle_w": {
+  "reduced": 3.641984100515267,
+  "default": 5.364339548227564
+ },
+ "verdicts": {
+  "reduced": {
+   "parallelism": {
+    "no speedup": 2,
+    "agrees": 21,
+    "equivalent": 1
+   },
+   "smt": {
+    "agrees": 6
+   },
+   "waiting": {
+    "agrees": 2,
+    "diverges": 1
+   }
+  },
+  "default": {
+   "parallelism": {
+    "agrees": 47,
+    "inconclusive": 1
+   },
+   "smt": {
+    "agrees": 11,
+    "equivalent": 1
+   },
+   "waiting": {
+    "agrees": 2,
+    "diverges": 4
+   },
+   "vectorisation": {
+    "agrees": 9
+   },
+   "access order": {
+    "agrees": 9
+   },
+   "allocation": {
+    "agrees": 6
+   }
+  }
+ },
+ "energy_follows_time": {
+  "reduced": 4,
+  "default": 42
+ },
+ "comparisons": {
+  "reduced": 33,
+  "default": 90
+ },
+ "predictor": {
+  "model": {
+   "decided": 88,
+   "correct": 87,
+   "divergences": 4,
+   "divergences_found": 4,
+   "false_alarms": 1,
+   "mean_abs_log_error": 0.04016965891395394,
+   "accuracy": 0.9886363636363636
+  },
+  "baseline": {
+   "decided": 88,
+   "correct": 84,
+   "divergences": 4,
+   "divergences_found": 0,
+   "false_alarms": 0,
+   "mean_abs_log_error": 0.1049120620804041,
+   "accuracy": 0.9545454545454546
+  }
+ },
+ "burst_sensitivity": {
+  "runs_left_out": 29,
+  "changed_verdicts": []
+ },
+ "breakdown": {
+  "patterns": {
+   "reduced": {
+    "power_ratio_outside_waiting": [
+     0.9376009955849797,
+     2.0046507888112792
+    ],
+    "slower_variants_outside_waiting": 11,
+    "slower_variants_using_more_energy": 11,
+    "energy_follows_time": {
+     "smt": 3,
+     "waiting": 1
+    }
+   },
+   "default": {
+    "power_ratio_outside_waiting": [
+     0.94715710074426,
+     1.1890074042730125
+    ],
+    "slower_variants_outside_waiting": 25,
+    "slower_variants_using_more_energy": 25,
+    "energy_follows_time": {
+     "smt": 10,
+     "parallelism": 14,
+     "vectorisation": 4,
+     "access order": 9,
+     "allocation": 5
+    }
+   }
+  },
+  "predictor": {
+   "waiting": {
+    "model": {
+     "decided": 6,
+     "correct": 6,
+     "divergences": 4,
+     "divergences_found": 4,
+     "false_alarms": 0,
+     "mean_abs_log_error": 0.11004839331978693
+    },
+    "baseline": {
+     "decided": 6,
+     "correct": 2,
+     "divergences": 4,
+     "divergences_found": 0,
+     "false_alarms": 0,
+     "mean_abs_log_error": 0.8734255140860882
+    }
+   },
+   "other patterns": {
+    "model": {
+     "decided": 82,
+     "correct": 81,
+     "divergences": 0,
+     "divergences_found": 0,
+     "false_alarms": 1,
+     "mean_abs_log_error": 0.03517832074210873
+    },
+    "baseline": {
+     "decided": 82,
+     "correct": 82,
+     "divergences": 0,
+     "divergences_found": 0,
+     "false_alarms": 0,
+     "mean_abs_log_error": 0.05001824407999809
+    }
+   }
+  },
+  "power_change": {
+   "mandel": 0.3141042880447918,
+   "triad": 0.2846935744671132,
+   "poll": -0.663731223914349
+  }
+ },
+ "power_limit": {
+  "comparisons": 33,
+  "power_change": 0.21184164442228867,
+  "power_low": -0.6637312239143491,
+  "power_high": 0.31410428804479174,
+  "energy_change": 0.0546970843995978,
+  "energy_low": -0.6656890502090155,
+  "energy_high": 0.14676588673682436
+ }
+}

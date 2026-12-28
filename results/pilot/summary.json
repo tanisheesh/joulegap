@@ -90,6 +90,71 @@
   "runs_left_out": 0,
   "changed_verdicts": []
  },
+ "breakdown": {
+  "patterns": {
+   "reduced": {
+    "power_ratio_outside_waiting": [
+     0.9239909603795965,
+     1.9953857978978262
+    ],
+    "slower_variants_outside_waiting": 5,
+    "slower_variants_using_more_energy": 5,
+    "energy_follows_time": {}
+   },
+   "default": {
+    "power_ratio_outside_waiting": [
+     0.9357268733178781,
+     1.252555674610467
+    ],
+    "slower_variants_outside_waiting": 10,
+    "slower_variants_using_more_energy": 10,
+    "energy_follows_time": {}
+   }
+  },
+  "predictor": {
+   "waiting": {
+    "model": {
+     "decided": 6,
+     "correct": 6,
+     "divergences": 4,
+     "divergences_found": 4,
+     "false_alarms": 0,
+     "mean_abs_log_error": 0.14797439540835367
+    },
+    "baseline": {
+     "decided": 6,
+     "correct": 2,
+     "divergences": 4,
+     "divergences_found": 0,
+     "false_alarms": 0,
+     "mean_abs_log_error": 0.9020038499621337
+    }
+   },
+   "other patterns": {
+    "model": {
+     "decided": 62,
+     "correct": 62,
+     "divergences": 0,
+     "divergences_found": 0,
+     "false_alarms": 0,
+     "mean_abs_log_error": 0.04704035709380395
+    },
+    "baseline": {
+     "decided": 62,
+     "correct": 62,
+     "divergences": 0,
+     "divergences_found": 0,
+     "false_alarms": 0,
+     "mean_abs_log_error": 0.062310292556036574
+    }
+   }
+  },
+  "power_change": {
+   "mandel": 0.30691095138693997,
+   "triad": 0.36717565885500103,
+   "poll": -0.6774206323303277
+  }
+ },
  "power_limit": {
   "comparisons": 24,
   "power_change": 0.20646876872280442,
