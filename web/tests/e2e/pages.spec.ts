@@ -54,7 +54,7 @@ test("the demo video and its poster are served", async ({ page, request }) => {
 test("the home page links to every post", async ({ page }) => {
   await page.goto("/");
   const links = page.getByRole("region", { name: "Posts about this project" }).getByRole("link");
-  await expect(links).toHaveCount(7);
+  await expect(links).toHaveCount(6);
   await expect(links.first()).toBeVisible();
 });
 

@@ -36,7 +36,6 @@ const POSTS = [
   { site: "Threads", href: "https://www.threads.com/@tanisheesh/post/DhfKw-aEXXd" },
   { site: "Bluesky", href: "https://bsky.app/profile/tanisheesh.bsky.social/post/3n5psqko26w2p" },
   { site: "Mastodon", href: "https://mastodon.social/@tanisheesh/117863192680258900" },
-  { site: "Reddit", href: "https://www.reddit.com/user/tanisheesh/comments/1yvhbf2" },
 ] as const;
 
 export function DemoVideo() {
