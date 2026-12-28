@@ -155,6 +155,11 @@ def test_validation_criteria() -> None:
         assess([level(1, 9)])
 
 
+def test_equal_idle_and_loaded_power_counts_as_overlap() -> None:
+    criteria = assess([level(0, 10), level(1, 10), level(0, 5), level(1, 12)])
+    assert criteria["idle never overlaps load"] is False
+
+
 def test_validate_saves_every_level(tmp_path: Path) -> None:
     output = tmp_path / "validation.json"
     options = ["--repeats", "1", "--seconds", "0.3", "--cooldown", "0", "--output", str(output)]
@@ -165,4 +170,4 @@ def test_validate_saves_every_level(tmp_path: Path) -> None:
         assert main(["validate", *options]) == 1
     document = json.loads(output.read_text())
     assert sorted(item["workers"] for item in document["levels"]) == [0, 1]
-    assert document["criteria"]["idle never overlaps load"] is False
+    assert document["criteria"]["idle well below full load"] is False
