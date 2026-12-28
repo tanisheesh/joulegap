@@ -7,11 +7,13 @@ import runpy
 import sys
 import threading
 import time
+import traceback
 from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
 from types import FrameType
+from typing import TextIO
 
 from joulegap.meter import Meter, energy_between
 from joulegap.profile.attribution import Function, Sample
@@ -97,15 +99,54 @@ class Profile:
 
 
 def _exit_code(value: object) -> int:
+    """What Python does with the argument of sys.exit: anything but a number is a message."""
     if value is None:
         return 0
-    return value if isinstance(value, int) else 1
+    if isinstance(value, int):
+        return value
+    print(value, file=sys.stderr)
+    return 1
+
+
+def _print_failure(error: Exception) -> None:
+    """Show the script's own traceback, without our frames and runpy's."""
+    trace = error.__traceback__
+    while trace and trace.tb_frame.f_code.co_filename.startswith((_OWN_FOLDER, "<frozen")):
+        trace = trace.tb_next
+    traceback.print_exception(type(error), error, trace)
+
+
+def _usable(stream: TextIO, descriptor: int, encoding: str) -> TextIO:
+    """The stream, or a new one on the same descriptor when the script closed it."""
+    try:
+        if not stream.closed:
+            return stream
+    except ValueError:  # The script detached the buffer.
+        pass
+    return open(descriptor, "w", encoding=encoding, closefd=False)
+
+
+@contextmanager
+def _own_output() -> Iterator[None]:
+    """Put stdout and stderr back afterwards, whatever the script did with them."""
+    out, err = sys.stdout, sys.stderr
+    encodings = out.encoding, err.encoding
+    try:
+        yield
+    finally:
+        # First let go of the script's streams: dropping a wrapper closes what it wraps.
+        sys.stdout, sys.stderr = out, err
+        sys.stdout = _usable(out, 1, encodings[0])
+        sys.stderr = _usable(err, 2, encodings[1])
 
 
 def profile_script(
     script: Path, arguments: Sequence[str], meter: Meter, interval_s: float = DEFAULT_INTERVAL_S
 ) -> Profile:
-    """Run the script as `python script.py arguments...` would, in this process."""
+    """Run the script as `python script.py arguments...` would, in this process.
+
+    A script that fails prints its traceback and gets exit code 1. What it used is still reported.
+    """
     if not script.is_file():
         raise ValueError(f"no such script: {script}")
     if interval_s <= 0:
@@ -117,11 +158,15 @@ def profile_script(
     sys.path.insert(0, str(script.resolve().parent))
     before, start = meter.read(), time.perf_counter()
     try:
-        with _prompt_switching():
+        with _own_output(), _prompt_switching():
             sampler.start()
-            runpy.run_path(str(script), run_name="__main__")
-    except SystemExit as stop:
-        exit_code = _exit_code(stop.code)
+            try:
+                runpy.run_path(str(script), run_name="__main__")
+            except SystemExit as stop:
+                exit_code = _exit_code(stop.code)
+            except Exception as error:
+                _print_failure(error)
+                exit_code = 1
     finally:
         sampler.stop()
         elapsed, after = time.perf_counter() - start, meter.read()

@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+import os
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -92,3 +95,46 @@ def test_meter_failure_while_sampling_is_reported(script: Path) -> None:
 
     with pytest.raises(OSError, match="unplugged"):
         profile_script(script, ["0.3", "0"], Failing())
+
+
+def run(tmp_path: Path, body: str) -> subprocess.CompletedProcess[str]:
+    """Profile a script in a process of its own, because it may ruin the output streams."""
+    path = tmp_path / "script.py"
+    path.write_text(body)
+    command = [sys.executable, "-m", "joulegap.cli", "profile", str(path)]
+    environment = {**os.environ, "JOULEGAP_METER": "fake"}
+    return subprocess.run(command, capture_output=True, text=True, env=environment, check=False)
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        "sys.stdout = io.StringIO()",
+        "sys.stdout.close()",
+        "sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding='utf-8')",
+        "sys.stdout.detach()",
+        "sys.stderr.close(); sys.exit(0)",
+    ],
+)
+def test_report_survives_what_a_script_does_to_its_output(tmp_path: Path, body: str) -> None:
+    done = run(tmp_path, f"import io, sys\n{body}\n")
+    assert done.returncode == 0, done.stderr
+    assert "for the whole CPU package" in done.stdout
+
+
+def test_a_message_given_to_sys_exit_is_shown(tmp_path: Path) -> None:
+    done = run(tmp_path, "import sys\nsys.exit('no input file')\n")
+    assert done.returncode == 1
+    assert done.stderr.strip() == "no input file"
+
+
+@pytest.mark.parametrize("error", ["ValueError", "OSError", "RuntimeError"])
+def test_a_failing_script_shows_only_its_own_traceback(tmp_path: Path, error: str) -> None:
+    done = run(tmp_path, f"def f():\n    raise {error}('boom')\nf()\n")
+    assert done.returncode == 1
+    assert done.stderr.startswith("Traceback")
+    assert done.stderr.strip().endswith(f"{error}: boom")
+    assert "script.py" in done.stderr
+    assert "sampler.py" not in done.stderr
+    assert "runpy" not in done.stderr
+    assert "for the whole CPU package" in done.stdout
