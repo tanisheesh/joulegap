@@ -51,7 +51,18 @@ On Windows it reads the processor's own energy counters without administrator ri
 
 ## Results
 
-The main run has not been made yet, so there are no results to report.
+One laptop (AMD Ryzen 5 5625U, Windows 11), 90 comparisons, 30 runs each. Ratios are new version over old, for the whole processor package.
+
+![Speedup against power ratio for six patterns](docs/figures/map.png)
+
+- **Energy mostly followed time.** Time and energy moved in the same direction in 84 of 90 comparisons.
+- **Waiting was the exception.** Spinning instead of sleeping reacted faster but used more energy in 4 of 6 comparisons, up to 2.6 times as much.
+- **Outside waiting, power barely moved.** Power ratios stayed between 0.95 and 1.19, because one busy core already drew almost as much as twelve threads.
+- **More workers could be slower and cost more.** All 25 changes outside waiting that ran slower also used more energy. More than half were runs on the smallest task size.
+- **The predictor helped only for waiting.** It got 87 of 88 signs right, against 84 for "energy follows time". Outside waiting the simple rule was right 82 of 82 times and the model 81.
+- **The power limit question stays open.** With boost turned off, extra workers raised power more, but spinning raised it less. The planned overall estimate is inconclusive.
+
+The [paper draft](docs/paper/draft.md) has the numbers with intervals. The raw runs are in [`results/main`](results/main).
 
 ---
 

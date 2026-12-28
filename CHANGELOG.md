@@ -16,6 +16,7 @@ This format is based on [Keep a Changelog](https://keepachangelog.com), and rele
 - `experiment` and `report` run the study and rebuild its tables and figures
 - `restore-power` puts the power plan back after an interrupted study
 - Thirteen workloads in Rust and Python that cover six optimisation patterns
+- Results of the first full study, with raw runs, tables and figures
 
 ### 🐛 Fixed
 - `compare` starts programs given as a relative path with forward slashes on Windows
