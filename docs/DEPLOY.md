@@ -1,6 +1,6 @@
 # Releasing joulegap
 
-joulegap is a command-line tool. Nothing is hosted, so this page covers releases only. For development see [SETUP.md](SETUP.md).
+joulegap is a command-line tool with a static landing page. This page covers releases and the landing page. For development see [SETUP.md](SETUP.md).
 
 ---
 
@@ -11,6 +11,7 @@ joulegap is a command-line tool. Nothing is hosted, so this page covers releases
 | Source and release notes | GitHub Releases | `.github/workflows/release.yml` on a version tag |
 | Archive with a DOI | Zenodo | The same workflow, if the `ZENODO_TOKEN` secret is set |
 | Python package | Not published | See section 4 |
+| Landing page | GitHub Pages | See section 6 |
 
 ---
 
@@ -47,6 +48,26 @@ The package is not published. The wheel contains only the Python code, so `exper
 ## 5. Undo a release
 
 Delete the GitHub release and publish a fixed version under a new number. A Zenodo record cannot be deleted, so check the archive before tagging.
+
+---
+
+## 6. Landing page
+
+The page is built from the files in `results/main`, so its numbers change only when the results do.
+
+```bash
+uv run python -m web.build --url http://localhost:8000
+uv run python -m http.server 8000 --directory web/dist
+```
+
+`.github/workflows/pages.yml` builds and deploys it on a push to `main` that changes the page or the results.
+
+1. In the repository settings, open **Pages** and set the source to **GitHub Actions**.
+2. Run the **Deploy landing page** workflow once.
+3. For a custom domain, enter it in the same settings and point a DNS `CNAME` record at `tanisheesh.github.io`. The build reads the address from the settings.
+4. For search engines, set the repository variable `INDEXNOW_KEY` and the repository's homepage. `seo-ping.yml` does the rest.
+
+GitHub Pages cannot send custom security headers, so the content security policy is a `<meta>` tag in the page. To undo a deployment, revert the commit or run the workflow again from an older one.
 
 ---
 

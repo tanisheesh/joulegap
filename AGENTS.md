@@ -14,6 +14,7 @@ Follow these rules on every file you create or change in **joulegap**.
   - `src/joulegap/experiment/` plans, runs and saves. It does no statistics.
   - `src/joulegap/analysis/` reads saved runs. It never measures.
   - `src/joulegap/cli.py` parses arguments and prints.
+  - `web/` builds the landing page from `results/`. Every number in it comes from `web/data.py`, and every conclusion has a check in `tests/test_web.py`.
 - **Workloads:** a kernel must return the same checksum for every variant. Add the pair to `experiment/catalog.py` and an agreement test.
 
 ---

@@ -1,0 +1,19 @@
+# joulegap
+
+> Measure when making code faster also saves energy, when it does not, and predict which case you are in.
+
+Results from one laptop (AMD Ryzen 5 5625U, Windows 11), $total comparisons with $runs runs each: time and energy moved in the same direction in $agree. In $diverge the faster version used more energy, and all of them replaced sleeping with spinning. These results may not hold on other machines.
+
+## Pages
+
+- [Home]($url/): the results, a chart of every comparison, and how to install the tool
+- [Privacy]($url/privacy.html)
+- [Terms]($url/terms.html)
+
+## Source
+
+- [Repository]($repo)
+- [Usage]($repo/blob/main/docs/USAGE.md)
+- [Protocol]($repo/blob/main/docs/PROTOCOL.md)
+- [Paper draft, not peer reviewed]($repo/blob/main/docs/paper/draft.md)
+- [Author: Tanish Poddar](https://tanisheesh.in)

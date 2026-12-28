@@ -118,6 +118,8 @@ Choices that shape the results, with what was given up. Numbers without a source
 
 ## ADR-08: Leave out the search-indexing workflow
 
+**Superseded on 2026-12-28 by ADR-10.** The project now has a landing page, so `seo-ping.yml` is included.
+
 **Context:** The standard repository setup has a workflow that notifies search engines about a live site.
 
 **Decision & Reason:** joulegap is a command-line tool with no site, so the workflow would do nothing. It is left out.
@@ -144,9 +146,27 @@ Choices that shape the results, with what was given up. Numbers without a source
 
 ---
 
+## ADR-10: A static landing page built by Python
+
+**Context:** The project needs a page that explains the result in a minute. Its numbers must come from `results/`.
+
+| Option | New dependencies | Numbers from `results/` | Verdict |
+|---|---|---|---|
+| **Static files from a Python script** | None | Yes, read at build time | ✅ **Chosen** |
+| Next.js on Vercel | Node and its packages | Only through an extra export step | ❌ Rejected |
+| MkDocs | One tool | Text would be typed by hand | ❌ Rejected |
+
+**Decision & Reason:** `web/build.py` reads the saved comparisons and writes HTML with inline SVG charts. A test checks that each conclusion in the text still holds in the data. The page works without JavaScript, which only adds filters, tooltips and the form.
+
+**Tradeoff Accepted:** There is no server, so there is no health endpoint and the footer shows no status light.
+
+**Reversal Trigger:** The page needs data that changes between releases.
+
+---
+
 ## Dependency licences
 
-Checked on 2026-12-24 against GPL-3.0-or-later. All are compatible: MIT, BSD, 0BSD, Zlib, CC0, Apache-2.0, PSF, the Matplotlib licence, MIT-CMU, and MPL-2.0 for one development dependency (`pathspec`). The Rust crates are MIT or Apache-2.0.
+Checked on 2026-12-24 against GPL-3.0-or-later. All are compatible: MIT, BSD, 0BSD, Zlib, CC0, Apache-2.0, PSF, the Matplotlib licence, MIT-CMU, and MPL-2.0 for one development dependency (`pathspec`). The Rust crates are MIT or Apache-2.0. The landing page ships the Archivo and Martian Mono fonts under the SIL Open Font License 1.1, with the licence texts next to them.
 
 ---
 

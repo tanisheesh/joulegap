@@ -17,9 +17,11 @@ This format is based on [Keep a Changelog](https://keepachangelog.com), and rele
 - `restore-power` puts the power plan back after an interrupted study
 - Thirteen workloads in Rust and Python that cover six optimisation patterns
 - Results of the first full study, with raw runs, tables and figures
+- Landing page that is built from the saved results
 
 ### 🐛 Fixed
 - `compare` starts programs given as a relative path with forward slashes on Windows
+- The tests no longer wait for the charger when a laptop runs on battery
 
 [Unreleased]: https://github.com/tanisheesh/joulegap/commits/main
 
