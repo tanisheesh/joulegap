@@ -89,6 +89,7 @@ select, input { min-height: 2.5rem; padding: 0 0.625rem; border: 1px solid var(-
 .map text { font: 400 13px var(--sans); fill: var(--muted); }
 .map .tick, .strip .tick { font: 400 11px var(--mono); fill: var(--muted); }
 .map .zone { font-weight: 600; fill: var(--ink); }
+.map.narrow .zone { font-size: 11px; }
 .map .zone.gap { fill: var(--orange-text); }
 .map .zone.save { fill: var(--accent); }
 .narrow { display: none; }
