@@ -43,6 +43,21 @@ It is also a study. Thirteen workloads in Rust and Python cover six common optim
 
 ---
 
+## Posts about this project
+
+Find the blog post and the other posts about joulegap here:
+
+<p align="center">
+  <a href="https://dev.to/tanisheesh/faster-code-used-less-energy-in-most-of-my-90-tests-spinning-instead-of-sleeping-was-the-exception-53gi"><img src="https://img.shields.io/badge/DEV-0A0A0A?style=flat-square&logo=devdotto&logoColor=white" alt="DEV"></a>
+  <a href="https://www.linkedin.com/feed/update/urn:li:share:7543244444175847424"><img src="https://img.shields.io/badge/LinkedIn-0A66C2?style=flat-square" alt="LinkedIn"></a>
+  <a href="https://www.threads.com/@tanisheesh/post/DhfKw-aEXXd"><img src="https://img.shields.io/badge/Threads-000000?style=flat-square&logo=threads&logoColor=white" alt="Threads"></a>
+  <a href="https://bsky.app/profile/tanisheesh.bsky.social/post/3n5psqko26w2p"><img src="https://img.shields.io/badge/Bluesky-0285FF?style=flat-square&logo=bluesky&logoColor=white" alt="Bluesky"></a>
+  <a href="https://mastodon.social/@tanisheesh/117863192680258900"><img src="https://img.shields.io/badge/Mastodon-6364FF?style=flat-square&logo=mastodon&logoColor=white" alt="Mastodon"></a>
+  <a href="https://www.reddit.com/user/tanisheesh/comments/1yvhbf2"><img src="https://img.shields.io/badge/Reddit-FF4500?style=flat-square&logo=reddit&logoColor=white" alt="Reddit"></a>
+</p>
+
+---
+
 ## What you get
 
 - **`joulegap doctor`** checks that the machine is quiet and stable enough to measure.

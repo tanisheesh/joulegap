@@ -38,6 +38,13 @@ for (const { path, status } of PAGES) {
   }
 }
 
+test("the home page links to every post", async ({ page }) => {
+  await page.goto("/");
+  const links = page.getByRole("region", { name: "Posts about this project" }).getByRole("link");
+  await expect(links).toHaveCount(6);
+  await expect(links.first()).toBeVisible();
+});
+
 test("buttons and links outside of text are easy to hit", async ({ page }) => {
   await page.goto("/");
   const small = await page
