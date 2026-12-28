@@ -7,7 +7,8 @@
 </p>
 
 <p align="center">
-  <a href="https://joulegap.tanisheesh.in"><strong>Website</strong></a> ·
+  <a href="https://joulegap.tanisheesh.in"><strong>Live Demo</strong></a> ·
+  <a href="https://joulegap.tanisheesh.in/api-docs">API Docs</a> ·
   <a href="docs/USAGE.md">Usage</a> ·
   <a href="docs/PROTOCOL.md">Protocol</a> ·
   <a href="docs/ARCHITECTURE.md">Architecture</a> ·
@@ -23,6 +24,8 @@
   <img src="https://img.shields.io/badge/NumPy-013243?style=flat-square&logo=numpy&logoColor=white" alt="NumPy">
   <img src="https://img.shields.io/badge/SciPy-8CAAE6?style=flat-square&logo=scipy&logoColor=white" alt="SciPy">
   <img src="https://img.shields.io/badge/Polars-CD792C?style=flat-square&logo=polars&logoColor=white" alt="Polars">
+  <img src="https://img.shields.io/badge/Next.js-000000?style=flat-square&logo=next.js&logoColor=white" alt="Next.js">
+  <img src="https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript">
   <img src="https://img.shields.io/badge/License-GPL--3.0-257de0?style=flat-square" alt="License">
   <a href="https://github.com/sponsors/tanisheesh"><img src="https://img.shields.io/badge/Sponsor-GitHub_Sponsors-EA4AAA?style=flat-square&logo=githubsponsors&logoColor=white" alt="Sponsor"></a>
   <a href="https://buymeacoffee.com/tanisheesh"><img src="https://img.shields.io/badge/Buy_Me_a_Coffee-FFDD00?style=flat-square&logo=buymeacoffee&logoColor=black" alt="Buy Me a Coffee"></a>
@@ -36,6 +39,8 @@
 Energy is power times time. A faster version of a program therefore uses more energy exactly when its power goes up by a larger factor than its speed. joulegap measures both factors for two versions of a program and says whether the energy change is real, absent or undecided.
 
 It is also a study. Thirteen workloads in Rust and Python cover six common optimisation patterns, and a small model tries to predict the energy change from speedup and CPU use alone.
+
+> **Live demo →** [joulegap.tanisheesh.in](https://joulegap.tanisheesh.in) shows every comparison in a chart and places your own speedup in it.
 
 ---
 
@@ -82,7 +87,8 @@ The [paper draft](docs/paper/draft.md) has the numbers with intervals. The raw r
 | Tool and analysis | Python · NumPy · SciPy · Polars · Matplotlib |
 | Workloads | Rust · Python |
 | Energy counters | Windows Energy Meter Interface · Linux powercap |
-| Quality | pytest · mypy · Ruff · Clippy |
+| Website | Next.js · TypeScript · Tailwind CSS · Vercel |
+| Quality | pytest · mypy · Ruff · Clippy · Vitest · Playwright · axe |
 
 ---
 
@@ -124,7 +130,7 @@ GitHub's "Cite this repository" button uses [CITATION.cff](CITATION.cff).
 | [Protocol](docs/PROTOCOL.md) | Study rules, fixed before the main run |
 | [Architecture](docs/ARCHITECTURE.md) | Components, measurement sequence and saved files |
 | [Decisions](docs/DECISIONS.md) | Choices, trade-offs and dependency licences |
-| [Setup](docs/SETUP.md) | Install from source, run the checks, repeat the study |
+| [Setup](docs/SETUP.md) | Install from source, run the checks, repeat the study, run the website |
 | [Release](docs/DEPLOY.md) | How a release is made and how the website is deployed |
 | [PRD](docs/PRD.md) | Goals, requirements and limits of scope |
 | [Research plan](docs/research/RESEARCH.md) | The original plan |

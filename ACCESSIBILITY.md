@@ -25,7 +25,8 @@ We aim to conform to **WCAG 2.1 Level AA** on [joulegap.tanisheesh.in](https://j
 
 - **Semantic structure & contrast:** Text and interactive controls target WCAG AA contrast ratios (≥ 4.5:1 normal text, ≥ 3:1 large text and UI components).
 - **No JavaScript needed:** The text, charts and tables are in the HTML. Scripts add filters, tooltips and the form.
-- **Verification:** The pages were checked with axe at 375, 768 and 1280 px in light and dark themes, with no violations. This check is manual and not part of CI.
+- **No meaning by colour alone:** Every kind of result has its own shape in the charts.
+- **Automated verification:** Playwright and axe-core check the home, privacy, terms and 404 pages in CI at 375 px and 1280 px, in light and dark mode. Any WCAG 2.1 A or AA violation fails the build.
 
 ---
 
@@ -34,6 +35,7 @@ We aim to conform to **WCAG 2.1 Level AA** on [joulegap.tanisheesh.in](https://j
 | Area | Limitation | Planned Mitigation / Workaround |
 |---|---|---|
 | Main chart | Single marks cannot be reached with the keyboard | **Show the numbers** below the chart opens a table with every comparison |
+| Error page and API Docs | Not covered by the automatic checks. [API Docs](https://joulegap.tanisheesh.in/api-docs) is rendered by Scalar, a third-party component | The API description is plain JSON at [/api/openapi.json](https://joulegap.tanisheesh.in/api/openapi.json) |
 
 ---
 

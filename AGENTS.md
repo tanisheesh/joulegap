@@ -6,7 +6,7 @@ Follow these rules on every file you create or change in **joulegap**.
 
 ## 1. File Organization & Architecture
 
-- **Naming:** `snake_case` for Python modules, functions and variables, `PascalCase` for classes. Rust follows `rustfmt`.
+- **Naming:** `snake_case` for Python modules, functions and variables, `PascalCase` for classes. Rust follows `rustfmt`. TypeScript files use `kebab-case`.
 - **File size:** under 300 lines. Split a file before it grows past that.
 - **Layers:**
   - `src/joulegap/meter/` reads energy counters and nothing else.
@@ -14,7 +14,7 @@ Follow these rules on every file you create or change in **joulegap**.
   - `src/joulegap/experiment/` plans, runs and saves. It does no statistics.
   - `src/joulegap/analysis/` reads saved runs. It never measures.
   - `src/joulegap/cli.py` parses arguments and prints.
-  - `web/` builds the landing page from `results/`. Every number in it comes from `web/data.py`, and every conclusion has a check in `tests/test_web.py`.
+  - `web/` is a Next.js app. It shares no code with the tool, and the tool never depends on it.
 - **Workloads:** a kernel must return the same checksum for every variant. Add the pair to `experiment/catalog.py` and an agreement test.
 
 ---
@@ -49,7 +49,19 @@ Follow these rules on every file you create or change in **joulegap**.
 
 ---
 
-## 5. Testing & Verification
+## 5. Website Rules (`web/`)
+
+- **App Router only.** Pages and layouts stay server components. `"use client"` belongs in the small interactive parts.
+- **Components:** `components/ui/` has general building blocks, `components/features/` has the parts of this site. Use what is there before you add a new one.
+- **Colours** come from the variables in `web/src/app/globals.css`. Blue and orange carry meaning in the charts. No gradients, glows, glass effects or decorative cards.
+- **Numbers** come from `web/src/data/results.json`, which `web/scripts/export_results.py` writes from `results/main`. Never edit that file by hand. Every conclusion in the text has a check in `tests/test_web.py`.
+- **Types:** no `any`, `@ts-ignore` or `@ts-expect-error`.
+- **Pages** need a title under 60 characters, a description of 150 to 160 characters, a canonical address, and an entry in `sitemap.ts` and `llms.txt`.
+- **Accessibility:** WCAG 2.1 AA, keyboard use, and no sideways scrolling at 375 px and 1280 px.
+
+---
+
+## 6. Testing & Verification
 
 - Each module has tests for the normal case and at least two edge cases.
 - A bug fix comes with a test that fails without it.
@@ -65,9 +77,20 @@ cargo clippy --release --all-targets --manifest-path rust/Cargo.toml -- -D warni
 cargo test --release --manifest-path rust/Cargo.toml
 ```
 
+After a change to `results/main`, run `uv run python web/scripts/export_results.py`. For changes in `web/`, run these in that folder:
+
+```bash
+pnpm lint
+pnpm format:check
+pnpm typecheck
+pnpm test
+pnpm build
+pnpm test:e2e
+```
+
 ---
 
-## 6. Git & Commit Rules
+## 7. Git & Commit Rules
 
 - **Commits:** `<emoji> [#issue] [scope:] <present tense lowercase message>`, one change each. See [CONTRIBUTING.md](CONTRIBUTING.md).
 - **Pull requests:** the title uses the commit format, because a squash merge turns it into the commit on `main`. Update docs and tests in the same pull request.

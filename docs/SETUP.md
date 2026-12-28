@@ -8,6 +8,7 @@ How to install joulegap from source, run the checks and fix common problems.
 
 - [uv](https://docs.astral.sh/uv/), which also installs the right Python
 - [Rust](https://rustup.rs), only for `experiment`
+- [Node.js](https://nodejs.org) 24 and [pnpm](https://pnpm.io), only for the website
 - Windows on a processor with RAPL counters, or Linux with readable powercap files, for real measurements. Everything else works anywhere with the fake meter.
 
 ---
@@ -59,6 +60,20 @@ cargo test --release --manifest-path rust/Cargo.toml
 ```
 
 The tests always use the fake meter.
+
+For the website, run this in `web/`:
+
+```bash
+pnpm install --frozen-lockfile
+pnpm exec playwright install chromium
+pnpm lint && pnpm format:check && pnpm typecheck && pnpm test && pnpm build && pnpm test:e2e
+```
+
+`pnpm dev` starts it at `http://localhost:3000`. Two optional variables are explained in `web/.env.example`. After a change to `results/main`, export the numbers again from the root of the repository:
+
+```bash
+uv run python web/scripts/export_results.py
+```
 
 ---
 

@@ -51,6 +51,8 @@ uv run pytest -q
    uv run ruff check . && uv run mypy . && uv run pytest -q
    cargo clippy --release --all-targets --manifest-path rust/Cargo.toml -- -D warnings
    cargo test --release --manifest-path rust/Cargo.toml
+   # only for changes in web/, inside that folder
+   pnpm lint && pnpm format:check && pnpm typecheck && pnpm test && pnpm build && pnpm test:e2e
    ```
 
 4. **Open a pull request** targeting `main`:
@@ -66,7 +68,7 @@ Every pull request runs automated checks before it can be squash-merged into `ma
 
 | Check | What it enforces |
 |---|---|
-| **CI** | Linting, formatting, type checking, Rust build, and all tests on the fake meter |
+| **CI** | Linting, formatting, type checking, Rust and website builds, and all tests, with the fake meter and in a browser |
 | **CodeQL** | Static security analysis across application code |
 | **Secret Scan** | Gitleaks check blocking committed tokens or credentials |
 | **Dependency Review** | Blocks new high/critical CVEs and incompatible licenses |

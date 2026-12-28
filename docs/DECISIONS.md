@@ -118,7 +118,7 @@ Choices that shape the results, with what was given up. Numbers without a source
 
 ## ADR-08: Leave out the search-indexing workflow
 
-**Superseded on 2026-12-28 by ADR-10.** The project now has a landing page, so `seo-ping.yml` is included.
+**Superseded on 2026-12-28 by ADR-10.** The project now has a website, so `seo-ping.yml` is included.
 
 **Context:** The standard repository setup has a workflow that notifies search engines about a live site.
 
@@ -146,27 +146,27 @@ Choices that shape the results, with what was given up. Numbers without a source
 
 ---
 
-## ADR-10: A static landing page built by Python
+## ADR-10: The website is a Next.js app on Vercel
 
 **Context:** The project needs a page that explains the result in a minute. Its numbers must come from `results/`.
 
-| Option | New dependencies | Numbers from `results/` | Verdict |
+| Option | Numbers from `results/` | Health check, security headers | Verdict |
 |---|---|---|---|
-| **Static files from a Python script** | None | Yes, read at build time | ✅ **Chosen** |
-| Next.js on Vercel | Node and its packages | Only through an extra export step | ❌ Rejected |
-| MkDocs | One tool | Text would be typed by hand | ❌ Rejected |
+| **Next.js on Vercel** | Through an export file that a test compares with the results | Yes | ✅ **Chosen** |
+| Static files from a Python script on GitHub Pages | Read at build time | No server, no custom headers | ❌ Replaced on 2026-12-28 |
+| MkDocs | Typed by hand | No | ❌ Rejected |
 
-**Decision & Reason:** `web/build.py` reads the saved comparisons and writes HTML with inline SVG charts. A test checks that each conclusion in the text still holds in the data. The page works without JavaScript, which only adds filters, tooltips and the form.
+**Decision & Reason:** All other projects by the author use this stack, so components, checks and hosting settings are shared. `web/scripts/export_results.py` writes the saved comparisons to one JSON file. Tests check that this file is current and that each conclusion in the text still holds in the data.
 
-**Tradeoff Accepted:** There is no server, so there is no health endpoint and the footer shows no status light.
+**Tradeoff Accepted:** The repository has a second package manager, and a change to the results needs one more command.
 
-**Reversal Trigger:** The page needs data that changes between releases.
+**Reversal Trigger:** The site needs data that changes between releases. Then it should read that data from a server.
 
 ---
 
 ## Dependency licences
 
-Checked on 2026-12-24 against GPL-3.0-or-later. All are compatible: MIT, BSD, 0BSD, Zlib, CC0, Apache-2.0, PSF, the Matplotlib licence, MIT-CMU, and MPL-2.0 for one development dependency (`pathspec`). The Rust crates are MIT or Apache-2.0. The landing page ships the Archivo and Martian Mono fonts under the SIL Open Font License 1.1, with the licence texts next to them.
+Checked on 2026-12-24 against GPL-3.0-or-later. All are compatible: MIT, BSD, 0BSD, Zlib, CC0, Apache-2.0, PSF, the Matplotlib licence, MIT-CMU, and MPL-2.0 for one development dependency (`pathspec`). The Rust crates are MIT or Apache-2.0. The website uses Next.js, React and Tailwind CSS (MIT), Lucide (ISC), and the Archivo and Martian Mono fonts (SIL Open Font License 1.1).
 
 ---
 

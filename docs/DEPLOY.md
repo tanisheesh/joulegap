@@ -1,6 +1,6 @@
 # Releasing joulegap
 
-joulegap is a command-line tool with a static landing page. This page covers releases and the landing page. For development see [SETUP.md](SETUP.md).
+joulegap is a command-line tool with a website. This page covers releases and the website. For development see [SETUP.md](SETUP.md).
 
 ---
 
@@ -11,7 +11,7 @@ joulegap is a command-line tool with a static landing page. This page covers rel
 | Source and release notes | GitHub Releases | `.github/workflows/release.yml` on a version tag |
 | Archive with a DOI | Zenodo | The same workflow, if the `ZENODO_TOKEN` secret is set |
 | Python package | Not published | See section 4 |
-| Landing page | GitHub Pages | See section 6 |
+| Website | Vercel | See section 6 |
 
 ---
 
@@ -51,23 +51,32 @@ Delete the GitHub release and publish a fixed version under a new number. A Zeno
 
 ---
 
-## 6. Landing page
+## 6. Website
 
-The page is live at [joulegap.tanisheesh.in](https://joulegap.tanisheesh.in). It is built from the files in `results/main`, so its numbers change only when the results do.
+| | |
+|---|---|
+| Address | [joulegap.tanisheesh.in](https://joulegap.tanisheesh.in) |
+| Host | Vercel, project `joulegap`, connected to this repository |
+| Root directory | `web` |
+| Node.js | 24, from `web/.nvmrc` |
+| Region | `bom1` |
+| DNS | `CNAME` from `joulegap` to `cname.vercel-dns.com` |
+| Variables | `NEXT_PUBLIC_APP_URL` (public address), `INDEXNOW_KEY` (search indexing) |
+
+A push to `main` goes live, and a pull request gets a preview. Changes outside `web/` do not start a build.
+
+Check a deployment:
 
 ```bash
-uv run python -m web.build --url http://localhost:8000
-uv run python -m http.server 8000 --directory web/dist
+curl -s https://joulegap.tanisheesh.in/api/health                # "status":"ok"
+curl -sI https://joulegap.tanisheesh.in | grep -i content-security
+# INDEXNOW_KEY tells the tests that this site has a key. Any value works
+cd web && INDEXNOW_KEY=set BASE_URL=https://joulegap.tanisheesh.in pnpm test:e2e
 ```
 
-`.github/workflows/pages.yml` builds and deploys it on a push to `main` that changes the page or the results.
+To go back, open the project on Vercel, choose the last good deployment and select *Instant Rollback*. Then revert the commit on `main`.
 
-1. In the repository settings, open **Pages** and set the source to **GitHub Actions**.
-2. Run the **Deploy landing page** workflow once.
-3. The custom domain is set in the same place, with a DNS `CNAME` record from `joulegap` to `tanisheesh.github.io`. The build reads the address from the settings.
-4. For search engines, set the repository variable `INDEXNOW_KEY` and the repository's homepage. `seo-ping.yml` does the rest.
-
-GitHub Pages cannot send custom security headers, so the content security policy is a `<meta>` tag in the page. To undo a deployment, revert the commit or run the workflow again from an older one.
+The workflow `seo-ping.yml` tells Bing and IndexNow about changes to the site after Vercel has deployed them. It needs the repository variable `INDEXNOW_KEY` on GitHub with the same value as on Vercel, and the address of the site as the homepage of the repository. Without them it does nothing.
 
 ---
 

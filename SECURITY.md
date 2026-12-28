@@ -7,7 +7,7 @@
 
 ## Supported Versions
 
-Only the latest code on `main` receives security updates.
+Only the latest code on `main` (and the active deployment at [joulegap.tanisheesh.in](https://joulegap.tanisheesh.in)) receives security updates.
 
 | Branch / Release | Security Updates |
 |---|---|
@@ -25,7 +25,7 @@ Report suspected vulnerabilities through either private channel:
 
 Include enough detail to reproduce and verify the issue quickly:
 
-- Affected command or file path
+- Affected command, file path or URL
 - Clear step-by-step reproduction instructions or minimal proof of concept
 - Assessed impact (for example code execution or changed system settings)
 - Suggested remediation or patch, if you have one (optional)
@@ -52,7 +52,7 @@ This repository runs continuous automated checks to reduce attack surface before
 | **Static Analysis (SAST)** | GitHub CodeQL scans on pull requests, pushes to `main`, and weekly schedule |
 | **Secret Prevention** | Gitleaks workflow + GitHub Secret Scanning & Push Protection |
 | **Supply Chain** | Dependency Review PR gate (blocking high/critical CVEs & incompatible licenses) + automated Renovate security updates |
-| **Runtime Hardening** | No network access, no administrator rights, no kernel driver, and commands started without a shell |
+| **Runtime Hardening** | Tool: no network access, no administrator rights, no kernel driver, and commands started without a shell. Website: security headers, a content security policy, and no input that reaches a server |
 
 ---
 
@@ -62,10 +62,11 @@ This repository runs continuous automated checks to reduce attack surface before
 
 - Source code and build/workflow configuration in this repository
 - Handling of the power plan, child processes and saved results
+- The website at [joulegap.tanisheesh.in](https://joulegap.tanisheesh.in)
 
 ### Out of Scope
 
-- Vulnerabilities solely in upstream third-party infrastructure (GitHub, Windows, Python packages). Report those directly to the vendor
+- Vulnerabilities solely in upstream third-party infrastructure (GitHub, Vercel, Windows, Python and npm packages). Report those directly to the vendor
 - `joulegap compare` and `joulegap profile` running the program you give them. That is their purpose
 - Social engineering, phishing, or physical attacks
 - Unverified scanner output without a concrete, demonstrated exploit or impact

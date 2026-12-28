@@ -13,6 +13,7 @@ How the parts fit together, what is measured when, and what is saved.
 | Meter | Windows EMI through `ctypes`, Linux powercap, fake backend | No kernel driver |
 | Analysis | Polars, NumPy, SciPy, Matplotlib | Reads saved runs only |
 | Storage | JSON Lines while running, Parquet and CSV for results | Append-only log |
+| Website | Next.js, TypeScript, Tailwind CSS, on Vercel | Static pages, no database |
 
 ---
 
@@ -47,7 +48,14 @@ src/joulegap/
   profile/       stack sampling and energy attribution
   workloads/     Python kernels
 rust/            Rust kernels
+web/             website
+  scripts/       writes results/main to src/data/results.json
+  src/app/       pages and routes
+  src/components/ building blocks (ui) and parts of this site (features)
+  src/lib/       numbers, chart geometry, site details
 ```
+
+The website has one API route. `GET /api/health` returns `200` with `{"status": "ok", "service", "uptimeSeconds", "timestamp", "checks"}` and is never cached. Its description is at `/api/openapi.json` and `/api-docs`.
 
 ---
 
