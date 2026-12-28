@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import psutil
 import pytest
 
 
@@ -27,3 +28,9 @@ def clock() -> ManualClock:
 def fake_meter(monkeypatch: pytest.MonkeyPatch) -> None:
     """Commands under test must never pick up this machine's real meter by accident."""
     monkeypatch.setenv("JOULEGAP_METER", "fake")
+
+
+@pytest.fixture(autouse=True)
+def no_battery(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A study waits for the charger, so tests must not depend on this machine having one."""
+    monkeypatch.setattr(psutil, "sensors_battery", lambda: None)

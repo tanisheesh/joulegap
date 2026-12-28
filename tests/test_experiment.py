@@ -2,11 +2,15 @@
 
 from __future__ import annotations
 
+import time
 from dataclasses import replace
 from pathlib import Path
+from types import SimpleNamespace
 
+import psutil
 import pytest
 
+from joulegap.experiment import execute as executing
 from joulegap.experiment.calibrate import calibrate
 from joulegap.experiment.catalog import (
     BY_NAME,
@@ -165,6 +169,24 @@ def test_a_run_that_never_got_a_quiet_start_repeats_and_stays_on_record(tmp_path
     assert records[0]["background_before"] == 0.5
     repeated = [r for r in records if r["key"] == records[0]["key"]]
     assert [r["status"] for r in repeated] == ["disturbed", "ok"]
+
+
+def test_a_study_on_battery_pauses_until_the_charger_is_back(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    plugged = [False, False]
+    pauses: list[float] = []
+    monkeypatch.setattr(
+        psutil,
+        "sensors_battery",
+        lambda: SimpleNamespace(power_plugged=plugged.pop() if plugged else True),
+    )
+    monkeypatch.setattr(time, "sleep", pauses.append)
+    study = study_in(tmp_path)
+    execute(study, lambda _config, _units: measurement(), calm)
+    assert pauses.count(executing.MAINS_POLL_S) == 2
+    assert capsys.readouterr().out.count("On battery") == 1
+    assert {record["status"] for record in study.store.records()} == {"ok"}
 
 
 def test_a_run_waits_for_other_programs_to_finish(tmp_path: Path) -> None:
