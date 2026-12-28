@@ -26,7 +26,7 @@ We aim to conform to **WCAG 2.1 Level AA** on [joulegap.tanisheesh.in](https://j
 - **Semantic structure & contrast:** Text and interactive controls target WCAG AA contrast ratios (≥ 4.5:1 normal text, ≥ 3:1 large text and UI components).
 - **No JavaScript needed:** The text, charts and tables are in the HTML. Scripts add filters, tooltips and the form.
 - **No meaning by colour alone:** Every kind of result has its own shape in the charts.
-- **Automated verification:** Playwright and axe-core check the home, privacy, terms and 404 pages in CI at 375 px and 1280 px, in light and dark mode. Any WCAG 2.1 A or AA violation fails the build.
+- **Automated verification:** Playwright and axe-core check the home, paper, privacy, terms and 404 pages in CI at 375 px and 1280 px, in light and dark mode. Any WCAG 2.1 A or AA violation fails the build.
 
 ---
 

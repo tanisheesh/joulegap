@@ -1,6 +1,6 @@
 # Sources and search log
 
-What was read for this project, how much of it, and what it says that matters here. Only papers marked **read** may be cited in the paper draft.
+What was read for this project, how much of it, and what it says that matters here. Only papers marked **read** may be cited in the paper.
 
 ## Papers
 
