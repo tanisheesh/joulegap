@@ -24,6 +24,7 @@
   <img src="https://img.shields.io/badge/Polars-CD792C?style=flat-square&logo=polars&logoColor=white" alt="Polars">
   <img src="https://img.shields.io/badge/Next.js-000000?style=flat-square&logo=next.js&logoColor=white" alt="Next.js">
   <img src="https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript">
+  <a href="https://doi.org/10.5281/zenodo.25711630"><img src="https://img.shields.io/badge/DOI-10.5281%2Fzenodo.25711630-024DAD?style=flat-square&logo=zenodo&logoColor=white" alt="DOI"></a>
   <img src="https://img.shields.io/badge/License-GPL--3.0-257de0?style=flat-square" alt="License">
   <a href="https://github.com/sponsors/tanisheesh"><img src="https://img.shields.io/badge/Sponsor-GitHub_Sponsors-EA4AAA?style=flat-square&logo=githubsponsors&logoColor=white" alt="Sponsor"></a>
   <a href="https://buymeacoffee.com/tanisheesh"><img src="https://img.shields.io/badge/Buy_Me_a_Coffee-FFDD00?style=flat-square&logo=buymeacoffee&logoColor=black" alt="Buy Me a Coffee"></a>
@@ -115,10 +116,12 @@ If you use joulegap in your research, please cite it:
 
 ```bibtex
 @software{tanisheesh_joulegap,
-  author = "Poddar, Tanish",
-  title  = "joulegap",
-  year   = "2026",
-  url    = "https://github.com/tanisheesh/joulegap"
+  author    = "Poddar, Tanish",
+  title     = "joulegap",
+  year      = "2026",
+  publisher = "Zenodo",
+  doi       = "10.5281/zenodo.25711630",
+  url       = "https://doi.org/10.5281/zenodo.25711630"
 }
 ```
 
