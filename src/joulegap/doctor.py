@@ -9,9 +9,8 @@ from dataclasses import dataclass
 from joulegap.meter import Meter, MeterError, Reading, energy_between
 from joulegap.runner import RunError, measure_command
 from joulegap.stats import coefficient_of_variation
-from joulegap.system import BASE_PYTHON, background_share, cpu_snapshot, on_mains_power
+from joulegap.system import BASE_PYTHON, MAX_BACKGROUND, background_over, on_mains_power
 
-MAX_BACKGROUND = 0.05
 MAX_VARIATION = 0.05
 MIN_UPDATES_PER_S = 50.0
 REFERENCE_RUNS = 5
@@ -51,9 +50,7 @@ def check_mains() -> Check:
 
 
 def check_background(seconds: float = 5.0) -> Check:
-    before = cpu_snapshot()
-    time.sleep(seconds)
-    share = background_share(before, cpu_snapshot())
+    share = background_over(seconds)
     detail = f"{share:.1%} of the CPU is busy (limit {MAX_BACKGROUND:.0%})"
     return Check("background CPU", share <= MAX_BACKGROUND, detail)
 

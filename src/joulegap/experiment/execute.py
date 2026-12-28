@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 import time
 from collections.abc import Callable
 from contextlib import AbstractContextManager, nullcontext
@@ -13,12 +12,12 @@ from typing import Any
 from joulegap.experiment.calibrate import calibrate_all
 from joulegap.experiment.catalog import DEFAULT_STATE, REDUCED_STATE, Config, command, configs
 from joulegap.experiment.schedule import IDLE, Planned, Segment, plan
-from joulegap.experiment.store import RunStore, write_json
+from joulegap.experiment.store import RunStore, read_json, write_json
 from joulegap.power_plan import PowerPlanError, active_plan, processor_limit, processor_settings
 from joulegap.runner import Instruments, Measurement, RunError, measure_idle, measure_region
 from joulegap.system import (
-    background_share,
-    cpu_snapshot,
+    MAX_BACKGROUND,
+    background_over,
     git_commit,
     keep_awake,
     machine_details,
@@ -38,7 +37,7 @@ class Settings:
     cooldown_s: float = 1.0
     settle_s: float = 5.0
     timeout_s: float = 60.0
-    max_background: float = 0.05
+    max_background: float = MAX_BACKGROUND
     quiet_checks: int = 10
     attempts: int = 3
     reduced_limit_pct: int = 99
@@ -97,7 +96,7 @@ def prepare(study: Study, measure: Measure, meter_name: str) -> None:
     path = study.folder / "study.json"
     settings = asdict(study.settings)
     if path.exists():
-        saved = json.loads(path.read_text(encoding="utf-8"))
+        saved = read_json(path, "settings", "units", "meter")
         if saved["settings"] != settings:
             raise ValueError(
                 f"{path} was started with different settings; use a new study name or the same ones"
@@ -109,6 +108,7 @@ def prepare(study: Study, measure: Measure, meter_name: str) -> None:
             )
         study.units = saved["units"]
         return
+    study.folder.mkdir(parents=True, exist_ok=True)
     print("Calibrating unit counts", flush=True)
     study.units = calibrate_all(
         configs(DEFAULT_STATE),
@@ -126,13 +126,6 @@ def prepare(study: Study, measure: Measure, meter_name: str) -> None:
             "commit": git_commit(),
         },
     )
-
-
-def background_over(seconds: float) -> float:
-    """Wait, and return the share of the CPU that was busy meanwhile."""
-    before = cpu_snapshot()
-    time.sleep(seconds)
-    return background_share(before, cpu_snapshot())
 
 
 def _wait_for_quiet(settings: Settings, background: Background) -> float:

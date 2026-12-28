@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import math
 import random
+import shutil
 from dataclasses import asdict
 from pathlib import Path
 
@@ -13,6 +14,7 @@ import pytest
 
 from joulegap.analysis import breakdown
 from joulegap.analysis.load import (
+    check_checksums,
     idle_power,
     load_attempts,
     load_study,
@@ -30,6 +32,7 @@ from joulegap.analysis.predictor import (
     score,
 )
 from joulegap.analysis.report import build_report
+from joulegap.cli import main
 from joulegap.experiment.catalog import DEFAULT_STATE, REDUCED_STATE, Config, configs, variant_of
 from joulegap.experiment.execute import Settings
 from joulegap.experiment.schedule import plan
@@ -199,6 +202,35 @@ def test_report_writes_everything_and_model_beats_baseline(study: Path, tmp_path
     model, baseline = summary["predictor"]["model"], summary["predictor"]["baseline"]
     assert baseline["divergences_found"] == 0 < baseline["divergences"]
     assert model["accuracy"] > baseline["accuracy"]
+
+
+def test_wrong_checksums_stop_the_report(study: Path, tmp_path: Path) -> None:
+    copy = tmp_path / "copy"
+    shutil.copytree(study, copy)
+    path = copy / "runs.jsonl"
+    records = [json.loads(line) for line in path.read_text().splitlines()]
+    for record in records:
+        record["checksum"] = 7
+    broken = next(r for r in records if r["workload"] == "dot" and r["block"] > 0)
+
+    def save() -> None:
+        path.write_text("".join(json.dumps(record) + "\n" for record in records))
+
+    save()
+    check_checksums(usable(load_attempts(copy)))
+    broken["checksum"] = 8
+    save()
+    with pytest.raises(ValueError, match=f"different checksums: dot {broken['size']}$"):
+        build_report(copy, tmp_path / "figures", 0.05, seed=1)
+
+
+def test_an_output_that_cannot_be_written_is_a_message(
+    study: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    (tmp_path / "figures").write_text("x")
+    options = ["--results", str(study.parent), "--study", study.name]
+    assert main(["report", *options, "--figures", str(tmp_path / "figures")]) == 2
+    assert "figures" in capsys.readouterr().err
 
 
 def test_the_python_twin_of_a_held_out_kernel_is_held_out_too(outcomes: list[Outcome]) -> None:

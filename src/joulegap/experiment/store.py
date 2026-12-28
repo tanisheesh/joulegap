@@ -12,7 +12,7 @@ Record = dict[str, Any]
 
 
 class RunStore:
-    """An append-only run log. A line cut short by a crash is dropped when reading."""
+    """An append-only run log. Lines that are not a run, such as one cut short, are dropped."""
 
     def __init__(self, path: Path) -> None:
         self.path = path
@@ -39,9 +39,23 @@ class RunStore:
         with self.path.open(encoding="utf-8") as file:
             for line in file:
                 try:
-                    yield json.loads(line)
+                    record = json.loads(line)
                 except json.JSONDecodeError:
                     continue
+                if isinstance(record, dict) and "key" in record:
+                    yield record
+
+
+def read_json(path: Path, *required: str) -> Record:
+    """Read a JSON object that has the required keys. Errors name the file."""
+    try:
+        document = json.loads(path.read_text(encoding="utf-8"))
+    except ValueError as error:
+        raise ValueError(f"{path} is damaged: {error}") from error
+    missing = [key for key in required if not isinstance(document, dict) or key not in document]
+    if missing:
+        raise ValueError(f"{path} is damaged: it has no '{missing[0]}'")
+    return dict(document)
 
 
 def write_json(path: Path, document: Mapping[str, Any]) -> None:

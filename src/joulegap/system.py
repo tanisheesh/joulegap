@@ -17,6 +17,9 @@ import psutil
 # On Windows a virtual environment's python.exe only launches this one as a child process.
 BASE_PYTHON: str = getattr(sys, "_base_executable", sys.executable)
 
+# Share of the CPU that other programs may use before readings stop being trustworthy.
+MAX_BACKGROUND = 0.05
+
 _ES_CONTINUOUS = 0x80000000
 _ES_SYSTEM_REQUIRED = 0x1
 _ES_DISPLAY_REQUIRED = 0x2
@@ -45,6 +48,13 @@ def background_share(before: CpuSnapshot, after: CpuSnapshot, own_cpu_s: float =
         raise ValueError("snapshots must be taken at different times")
     capacity = wall * (os.cpu_count() or 1)
     return min(max((after.busy_s - before.busy_s - own_cpu_s) / capacity, 0.0), 1.0)
+
+
+def background_over(seconds: float) -> float:
+    """Wait, and return the share of the CPU that was busy meanwhile."""
+    before = cpu_snapshot()
+    time.sleep(seconds)
+    return background_share(before, cpu_snapshot())
 
 
 def on_mains_power() -> bool:
@@ -172,8 +182,10 @@ def _cpu_name() -> str:
 
 __all__ = [
     "BASE_PYTHON",
+    "MAX_BACKGROUND",
     "CpuSnapshot",
     "Sensors",
+    "background_over",
     "background_share",
     "cpu_snapshot",
     "git_commit",

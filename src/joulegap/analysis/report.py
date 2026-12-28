@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 from collections import Counter
 from collections.abc import Sequence
 from dataclasses import asdict
@@ -13,6 +12,7 @@ import polars as pl
 
 from joulegap.analysis import breakdown, figures
 from joulegap.analysis.load import (
+    check_checksums,
     exclusions,
     idle_power,
     load_attempts,
@@ -25,7 +25,7 @@ from joulegap.analysis.outcomes import Outcome, compare_all, in_state, to_frame
 from joulegap.analysis.power_limit import limit_effect, match_states
 from joulegap.analysis.predictor import Point, Prediction, leave_one_kernel_out, score
 from joulegap.experiment.catalog import DEFAULT_STATE
-from joulegap.experiment.store import write_json
+from joulegap.experiment.store import read_json, write_json
 
 BURST = 0.05
 
@@ -106,6 +106,7 @@ def build_report(folder: Path, figure_folder: Path, margin: float, seed: int) ->
     study = load_study(folder)
     attempts = load_attempts(folder)
     runs = usable(attempts)
+    check_checksums(runs)
     variation(runs).write_csv(folder / "variation.csv", float_precision=5)
     exclusions(attempts).write_csv(folder / "exclusions.csv")
 
@@ -154,5 +155,5 @@ def build_report(folder: Path, figure_folder: Path, margin: float, seed: int) ->
 
 
 def draw_validation_figure(source: Path, figure_folder: Path) -> None:
-    levels = json.loads(source.read_text(encoding="utf-8"))["levels"]
+    levels = read_json(source, "levels")["levels"]
     figures.draw_validation(levels, figure_folder / "validation.png")

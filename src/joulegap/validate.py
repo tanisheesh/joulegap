@@ -133,10 +133,20 @@ def _plan() -> dict[str, object]:
         return {"unavailable": str(error)}
 
 
+def _check_output(output: Path) -> None:
+    """Fail before the measurement when its result could not be saved."""
+    if output.is_dir():
+        raise ValueError(f"{output} is a folder; give the name of a file")
+    output.parent.mkdir(parents=True, exist_ok=True)
+    if output.exists():
+        output.open("r+b").close()
+
+
 def validate(
     meter: Meter, output: Path, *, repeats: int, seconds: float, cooldown_s: float, seed: int
 ) -> dict[str, bool]:
     """Measure every level in random order within each repeat, and save the outcome."""
+    _check_output(output)
     sensors = Sensors()
     shuffler = random.Random(seed)
     counts = worker_levels(physical_cores())
@@ -171,6 +181,5 @@ def validate(
         "criteria": criteria,
         "levels": [asdict(level) for level in levels],
     }
-    output.parent.mkdir(parents=True, exist_ok=True)
     output.write_text(json.dumps(document, indent=1), encoding="utf-8")
     return criteria

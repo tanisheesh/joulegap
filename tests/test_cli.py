@@ -78,6 +78,32 @@ def test_verdict_sentences(fast: float, watts: float, expected: str) -> None:
     assert expected in render(result, 0.05)
 
 
+@pytest.mark.parametrize(("share", "warned"), [(0.4, True), (0.01, False)])
+@pytest.mark.parametrize("cooldown", [0.0, 2.0])
+def test_compare_warns_when_other_programs_are_busy(
+    monkeypatch: pytest.MonkeyPatch, share: float, warned: bool, cooldown: float
+) -> None:
+    monkeypatch.setattr(comparing, "background_over", lambda _seconds: share)
+    monkeypatch.setattr(comparing, "measure_command", lambda *_: runs(1.0, 10.0)[0])
+    result = comparing.compare(
+        ["a"], ["b"], FakeMeter(), runs=3, margin=0.05, seed=1, cooldown_s=cooldown, timeout_s=9
+    )
+    assert result.background == pytest.approx(share)
+    lines = render(result, 0.05).splitlines()
+    assert ("WARNING: other programs used 40% of the CPU" in lines[-2]) is warned
+
+
+def test_background_is_averaged_over_all_pauses(monkeypatch: pytest.MonkeyPatch) -> None:
+    shares = [0.0, *[0.5] * 8]  # a calm second, then eight busy pauses of one second
+    monkeypatch.setattr(comparing, "background_over", lambda _seconds: shares.pop(0))
+    monkeypatch.setattr(comparing, "measure_command", lambda *_: runs(1.0, 10.0)[0])
+    result = comparing.compare(
+        ["a"], ["b"], FakeMeter(), runs=3, margin=0.05, seed=1, cooldown_s=1, timeout_s=9
+    )
+    assert not shares
+    assert result.background == pytest.approx(4 / 9)
+
+
 def test_missing_command_is_a_usage_error() -> None:
     with pytest.raises(SystemExit) as stop:
         main(["compare", "--", "only-one"])
@@ -132,7 +158,7 @@ def test_doctor_notices_a_frozen_counter(clock: ManualClock) -> None:
 
 
 def test_doctor_notices_background_work(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(doctor, "background_share", lambda *_: 0.4)
+    monkeypatch.setattr(doctor, "background_over", lambda _seconds: 0.4)
     assert not check_background(seconds=0.01).passed
 
 
@@ -183,12 +209,11 @@ def test_experiment_rejects_runs_that_would_time_out(
 
 def test_validate_saves_every_level(tmp_path: Path) -> None:
     output = tmp_path / "validation.json"
-    options = ["--repeats", "1", "--seconds", "0.3", "--cooldown", "0", "--output", str(output)]
+    options = ["--repeats", "2", "--seconds", "0.3", "--cooldown", "0", "--output", str(output)]
     # A constant fake meter cannot separate idle from load, so the gate must fail.
     with pytest.MonkeyPatch.context() as patch:
         patch.setattr("joulegap.validate.physical_cores", lambda: [[0]])
-        patch.setattr("joulegap.validate.coefficient_of_variation", lambda _values: 0.0)
         assert main(["validate", *options]) == 1
     document = json.loads(output.read_text())
-    assert sorted(item["workers"] for item in document["levels"]) == [0, 1]
+    assert sorted(item["workers"] for item in document["levels"]) == [0, 0, 1, 1]
     assert document["criteria"]["idle well below full load"] is False

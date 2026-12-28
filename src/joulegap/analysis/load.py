@@ -2,14 +2,13 @@
 
 from __future__ import annotations
 
-import json
 from pathlib import Path
 from typing import Any
 
 import polars as pl
 
 from joulegap.experiment.catalog import SIZES, pairs
-from joulegap.experiment.store import RunStore
+from joulegap.experiment.store import RunStore, read_json
 
 KEEP = [
     "block",
@@ -40,8 +39,7 @@ def load_study(folder: Path) -> dict[str, Any]:
     path = folder / "study.json"
     if not path.exists():
         raise ValueError(f"no study in {folder}; run 'joulegap experiment' first")
-    document: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
-    return document
+    return read_json(path, "settings", "meter")
 
 
 def load_attempts(folder: Path) -> pl.DataFrame:
@@ -67,6 +65,21 @@ def load_attempts(folder: Path) -> pl.DataFrame:
 def usable(attempts: pl.DataFrame) -> pl.DataFrame:
     """Runs that enter the analysis: good status and past the warm-up block."""
     return attempts.filter((pl.col("status") == "ok") & (pl.col("block") > 0))
+
+
+def check_checksums(runs: pl.DataFrame) -> None:
+    """Fail when equal work gave different answers, because its energy cannot be compared."""
+    work = ["workload", "size", "units"]
+    wrong = (
+        runs.filter(pl.col("checksum").is_not_null())
+        .group_by(work)
+        .agg(pl.col("checksum").n_unique())
+        .filter(pl.col("checksum") > 1)
+        .sort(work)
+    )
+    if len(wrong):
+        names = ", ".join(f"{row['workload']} {row['size']}" for row in wrong.to_dicts())
+        raise ValueError(f"runs of the same work returned different checksums: {names}")
 
 
 def without_bursts(runs: pl.DataFrame, excess: float) -> pl.DataFrame:

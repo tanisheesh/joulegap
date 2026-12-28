@@ -28,6 +28,11 @@ This format is based on [Keep a Changelog](https://keepachangelog.com), and vers
 - `validate` uses the number of processors that the machine has
 - `profile` refuses a machine with two processor packages on Windows, as the other commands do
 - The power model accepts machines that draw more than 200 W
+- `compare` warns when other programs are busy, because their power can reverse the verdict
+- Impossible options and outputs that cannot be written are refused before anything is measured
+- Damaged study files and locked output files give a message that names the file
+- `profile` shows the message of `sys.exit`, the traceback of a failing script, and its report in every case
+- `report` stops when runs of the same work returned different checksums
 - The Rust kernels stop when a processor cannot be used, and accept more workers than parts
 - The chart gives every kind of result its own shape and says when your change lies outside it
 

@@ -25,7 +25,6 @@ from joulegap.experiment.catalog import (
 from joulegap.experiment.execute import (
     Settings,
     Study,
-    background_over,
     execute,
     finished_attempts,
     prepare,
@@ -33,6 +32,7 @@ from joulegap.experiment.execute import (
 from joulegap.experiment.schedule import IDLE, plan
 from joulegap.experiment.store import RunStore
 from joulegap.runner import Measurement, RunError
+from joulegap.system import background_over
 
 QUICK = Settings(
     blocks=2, seed=3, target_s=0.01, cooldown_s=0, settle_s=0, attempts=2, include_reduced=False
@@ -112,6 +112,12 @@ def test_store_survives_a_line_cut_short(tmp_path: Path) -> None:
         file.write('{"key": "b", "tim')
     store.append({"key": "c"})
     assert [record["key"] for record in store.records()] == ["a", "c"]
+
+
+def test_store_drops_lines_that_are_not_runs(tmp_path: Path) -> None:
+    store = RunStore(tmp_path / "runs.jsonl")
+    store.path.write_text('5\n[]\n"x"\nnull\n{}\n{"key": "a"}\n')
+    assert list(store.records()) == [{"key": "a"}]
 
 
 def test_calibration_hits_the_target() -> None:

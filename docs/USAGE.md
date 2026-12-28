@@ -74,6 +74,8 @@ uv run joulegap profile examples/count_primes.py --workers 1
 | no speedup | The time change is shown to be inside the margin |
 | inconclusive | The data cannot decide. This does not mean "equal" |
 
+A warning above the verdict means that other programs used more than 5% of the processor between the runs. Do not use that verdict: their power is included and can reverse it. Close them and run the command again.
+
 The faster version uses more energy exactly when the power ratio is larger than the speedup.
 
 ---
@@ -97,7 +99,7 @@ The faster version uses more energy exactly when the power ratio is larger than 
 | `2` | Wrong usage, no meter, or a command that failed | Read the message on standard error |
 | `130` | Stopped with Ctrl+C | `experiment` continues when run again |
 
-`profile` returns the exit code of the profiled script.
+`profile` returns the exit code of the profiled script. A script that fails shows its traceback, and the energy it used until then is still reported.
 
 ---
 

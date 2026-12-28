@@ -36,6 +36,7 @@ flowchart LR
 ```text
 src/joulegap/
   meter/         energy counters behind one interface
+  options.py     limits for the numbers on the command line
   system.py      CPU load, mains power, sensors, machine details
   power_plan.py  temporary processor limit with guaranteed restore
   runner.py      one measured run
@@ -154,7 +155,8 @@ The tool has no web API. The website has these routes, all public and read-only.
 | Failure | Behaviour |
 |---|---|
 | Workload hangs | Killed with its children after 60 s, recorded as failed with its error |
-| Machine is busy | The run waits up to ten times for a quiet second, then is marked as disturbed and repeated |
+| Machine is busy during `compare` | A warning above the verdict, from the CPU use between the runs |
+| Machine is busy during a study | The run waits up to ten times for a quiet second, then is marked as disturbed and repeated |
 | Crash while the processor limit is active | Plan restored in a `finally` block. A state file lets `restore-power` repair a hard stop |
 | Counter overflow | Handled for Linux powercap, whose counters wrap |
 | Laptop would go to sleep | Sleep is blocked while the study runs |

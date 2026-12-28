@@ -94,6 +94,9 @@ Developers usually optimise for time and assume that energy follows. Energy is p
 | Scenario | Behaviour |
 |---|---|
 | No energy meter | Clear message, exit code 2 |
+| Other programs are busy during `compare` | Warning above the verdict |
+| Impossible option or output that cannot be written | Refused before anything is measured |
+| Study with different checksums for the same work | The report stops and names the workload |
 | Laptop unplugged during the study | Pauses until the charger is back |
 | Workload crashes or hangs | Recorded as failed with its error, child processes stopped |
 | Study restarted with other settings | Refused, so that two designs are never mixed |

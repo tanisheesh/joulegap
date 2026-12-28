@@ -9,6 +9,7 @@ from pathlib import Path
 
 from joulegap import __version__
 from joulegap.meter import MeterError, open_meter
+from joulegap.options import FEWEST_PAIRS, LONGEST_S, number, whole
 from joulegap.power_plan import PowerPlanError
 from joulegap.runner import RunError
 
@@ -167,6 +168,9 @@ def build_parser() -> argparse.ArgumentParser:
         description="Measure when faster code also saves energy, and when it does not.",
     )
     parser.add_argument("--version", action="version", version=f"joulegap {__version__}")
+    margin = number(0, 1, inside=True)
+    pause = number(0, LONGEST_S)
+    duration = number(0, LONGEST_S, inside=True)
     commands = parser.add_subparsers(dest="command", required=True)
 
     doctor = commands.add_parser("doctor", help="check that this machine is fit to measure")
@@ -177,26 +181,28 @@ def build_parser() -> argparse.ArgumentParser:
         help="compare two commands by time, power and energy",
         usage="joulegap compare [options] -- <command A> -- <command B>",
     )
-    compare.add_argument("--runs", type=int, default=10, help="measured runs per command")
-    compare.add_argument("--margin", type=float, default=0.05, help="equivalence margin")
-    compare.add_argument("--cooldown", type=float, default=1.0, help="seconds between runs")
-    compare.add_argument("--timeout", type=float, default=600.0, help="seconds per run")
-    compare.add_argument("--seed", type=int, default=1)
+    compare.add_argument(
+        "--runs", type=whole(FEWEST_PAIRS), default=10, help="measured runs per command"
+    )
+    compare.add_argument("--margin", type=margin, default=0.05, help="equivalence margin")
+    compare.add_argument("--cooldown", type=pause, default=1.0, help="seconds between runs")
+    compare.add_argument("--timeout", type=duration, default=600.0, help="seconds per run")
+    compare.add_argument("--seed", type=whole(0), default=1)
     compare.set_defaults(handler=_compare)
 
     validate = commands.add_parser("validate", help="check the meter from idle to full load")
     validate.add_argument("--output", type=Path, default=Path("results/validation.json"))
-    validate.add_argument("--repeats", type=int, default=5)
-    validate.add_argument("--seconds", type=float, default=10.0)
-    validate.add_argument("--cooldown", type=float, default=5.0)
-    validate.add_argument("--seed", type=int, default=1)
+    validate.add_argument("--repeats", type=whole(2), default=5)
+    validate.add_argument("--seconds", type=duration, default=10.0)
+    validate.add_argument("--cooldown", type=pause, default=5.0)
+    validate.add_argument("--seed", type=whole(0), default=1)
     validate.set_defaults(handler=_validate)
 
     profile = commands.add_parser("profile", help="estimate energy per function of a script")
-    profile.add_argument("--interval", type=float, default=5.0, help="milliseconds per sample")
+    profile.add_argument("--interval", type=duration, default=5.0, help="milliseconds per sample")
     profile.add_argument(
         "--min-time",
-        type=float,
+        type=duration,
         default=100.0,
         help="milliseconds a function must accumulate before it is reported",
     )
@@ -206,13 +212,13 @@ def build_parser() -> argparse.ArgumentParser:
 
     experiment = commands.add_parser("experiment", help="run or resume the full study")
     experiment.add_argument("--study", default="main", help="name of the results folder")
-    experiment.add_argument("--runs", type=int, default=30, help="runs per configuration")
+    experiment.add_argument("--runs", type=whole(1), default=30, help="runs per configuration")
     experiment.add_argument("--seconds", type=float, default=2.0, help="length of each run")
     experiment.add_argument("--results", type=Path, default=Path("results"))
-    experiment.add_argument("--seed", type=int, default=1)
+    experiment.add_argument("--seed", type=whole(0), default=1)
     experiment.add_argument(
         "--max-background",
-        type=float,
+        type=number(0, 1),
         default=0.05,
         help="share of CPU busy just before a run above which the run waits",
     )
@@ -227,8 +233,8 @@ def build_parser() -> argparse.ArgumentParser:
     report.add_argument("--study", default="main")
     report.add_argument("--results", type=Path, default=Path("results"))
     report.add_argument("--figures", type=Path, default=Path("docs/figures"))
-    report.add_argument("--margin", type=float, default=0.05)
-    report.add_argument("--seed", type=int, default=1)
+    report.add_argument("--margin", type=margin, default=0.05)
+    report.add_argument("--seed", type=whole(0), default=1)
     report.set_defaults(handler=_report)
 
     restore = commands.add_parser(
@@ -256,7 +262,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         arguments.command_a, arguments.command_b = commands
     try:
         return int(arguments.handler(arguments))
-    except (MeterError, RunError, PowerPlanError, ValueError) as error:
+    except (MeterError, RunError, PowerPlanError, OSError, ValueError) as error:
         print(f"joulegap: {error}", file=sys.stderr)
         return 2
     except KeyboardInterrupt:
