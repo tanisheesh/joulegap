@@ -25,10 +25,10 @@ from joulegap.system import (
     git_commit,
     machine_details,
     on_mains_power,
+    physical_cores,
     worker_cpus,
 )
 
-LEVELS = (0, 1, 2, 4, 6, 12)
 TRACE_STEP_S = 0.25
 
 # Exit criteria, fixed before the first quiet run.
@@ -50,6 +50,12 @@ class Level:
     background: float
     temperature_c: float | None
     clock_pct: float | None
+
+
+def worker_levels(cores: Sequence[Sequence[int]]) -> tuple[int, ...]:
+    """Idle, a few workers, one per physical core, and every logical CPU."""
+    logical = sum(len(core) for core in cores)
+    return tuple(sorted({n for n in (0, 1, 2, 4, len(cores), logical) if n <= logical}))
 
 
 @contextmanager
@@ -133,10 +139,11 @@ def validate(
     """Measure every level in random order within each repeat, and save the outcome."""
     sensors = Sensors()
     shuffler = random.Random(seed)
+    counts = worker_levels(physical_cores())
     levels: list[Level] = []
     try:
         for repeat in range(repeats):
-            for workers in shuffler.sample(LEVELS, len(LEVELS)):
+            for workers in shuffler.sample(counts, len(counts)):
                 time.sleep(cooldown_s)
                 level = measure_level(meter, sensors, workers, repeat, seconds)
                 levels.append(level)

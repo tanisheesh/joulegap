@@ -1,11 +1,21 @@
 from __future__ import annotations
 
 import struct
+import sys
 from pathlib import Path
 
 import pytest
 
-from joulegap.meter import Channel, FakeMeter, MeterError, Reading, energy_between, open_meter
+from joulegap.meter import (
+    Channel,
+    FakeMeter,
+    MeterError,
+    Reading,
+    energy_between,
+    energy_over,
+    open_meter,
+    windows_emi,
+)
 from joulegap.meter.base import count_delta, package_index
 from joulegap.meter.linux_powercap import LinuxPowercapMeter
 from joulegap.meter.windows_emi import channel_kind, parse_measurement, parse_metadata_v2
@@ -116,6 +126,37 @@ def test_emi_measurement_pairs_energy_with_time() -> None:
 def test_short_emi_measurement_is_an_error() -> None:
     with pytest.raises(MeterError, match="measurement bytes"):
         parse_measurement(b"\0" * 16, 2)
+
+
+@pytest.mark.parametrize("cores", [True, False])
+def test_emi_refuses_two_packages(monkeypatch: pytest.MonkeyPatch, cores: bool) -> None:
+    if sys.platform != "win32":
+        pytest.skip("the Windows meter class exists only on Windows")
+    closed: list[str] = []
+
+    class Device:
+        def __init__(self, path: str) -> None:
+            self.path = path
+            self.channels = (Channel(f"RAPL_Package{path}_PKG", "package", 1.0),)
+
+        def close(self) -> None:
+            closed.append(self.path)
+
+    monkeypatch.setattr(windows_emi, "_device_paths", lambda: ["0", "1"])
+    monkeypatch.setattr(windows_emi, "_EmiDevice", Device)
+    with pytest.raises(MeterError, match="found 2"):
+        windows_emi.WindowsEmiMeter(cores=cores)
+    assert sorted(closed) == ["0", "1"]
+
+
+def test_energy_over_adds_every_wrap() -> None:
+    readings = [Reading(float(t), (count, 10 * t)) for t, count in enumerate([900, 400, 950, 100])]
+    energy = energy_over((PACKAGE, CORE), readings)
+    assert energy.package_j == 0.5 * (500 + 550 + 150)
+    assert energy.cores_j == (15,)
+    assert energy.duration_s == 3
+    with pytest.raises(MeterError, match="two readings"):
+        energy_over((PACKAGE, CORE), readings[:1])
 
 
 def test_channel_names_are_classified() -> None:

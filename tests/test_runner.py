@@ -84,6 +84,14 @@ def test_command_reports_its_exit_code() -> None:
     assert run.energy.package_j > 0
 
 
+def test_command_energy_survives_several_counter_wraps() -> None:
+    meter = FakeMeter(10.0, cores=2, wrap=5_000_000_000)  # wraps every 0.5 s
+    run = measure_command(script("import time; time.sleep(1.2)"), meter, timeout_s=30)
+    assert run.energy.package_j == pytest.approx(10 * run.energy.duration_s, rel=1e-3)
+    assert run.energy.package_j > 12
+    assert run.energy.cores_j == pytest.approx([run.energy.package_j * 0.3] * 2, rel=1e-3)
+
+
 def test_command_starts_from_a_relative_path_with_slashes(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

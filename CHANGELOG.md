@@ -23,6 +23,13 @@ This format is based on [Keep a Changelog](https://keepachangelog.com), and vers
 - `compare` starts programs given as a relative path with forward slashes on Windows
 - The tests no longer wait for the charger when a laptop runs on battery
 - Search engines can read the API reference of the website
+- A study can no longer be resumed with a different meter, or started with runs longer than the timeout
+- `compare` counts every restart of the Linux energy counter during a long command
+- `validate` uses the number of processors that the machine has
+- `profile` refuses a machine with two processor packages on Windows, as the other commands do
+- The power model accepts machines that draw more than 200 W
+- The Rust kernels stop when a processor cannot be used, and accept more workers than parts
+- The chart gives every kind of result its own shape and says when your change lies outside it
 
 ### 💀 Removed
 - `runs.parquet`, which repeated `runs.jsonl`

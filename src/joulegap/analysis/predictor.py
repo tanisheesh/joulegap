@@ -48,7 +48,9 @@ def fit_curve(busy_cpus: Sequence[float], power_w: Sequence[float], idle_w: floa
         return np.asarray(idle_w + span * (1 - np.exp(-n / scale)) - watts, dtype=np.float64)
 
     start = [max(float(watts.max()) - idle_w, 0.1), 1.0]
-    fit = optimize.least_squares(residuals, start, bounds=([0.0, 0.05], [200.0, 50.0]))
+    # The start has to lie inside the bounds, also on a machine that draws more than 200 W.
+    widest = max(200.0, 2 * start[0])
+    fit = optimize.least_squares(residuals, start, bounds=([0.0, 0.05], [widest, 50.0]))
     return PowerCurve(idle_w, float(fit.x[0]), float(fit.x[1]))
 
 

@@ -13,7 +13,7 @@ from joulegap.compare import render, summarise
 from joulegap.doctor import check_background, check_stability, check_updates, examine
 from joulegap.meter import Energy, FakeMeter
 from joulegap.runner import CommandRun, RunError
-from joulegap.validate import Level, assess
+from joulegap.validate import Level, assess, worker_levels
 from tests.conftest import ManualClock
 
 
@@ -160,12 +160,33 @@ def test_equal_idle_and_loaded_power_counts_as_overlap() -> None:
     assert criteria["idle never overlaps load"] is False
 
 
+def test_validation_levels_fit_the_machine() -> None:
+    assert worker_levels([[2 * n, 2 * n + 1] for n in range(6)]) == (0, 1, 2, 4, 6, 12)
+    assert worker_levels([[2 * n, 2 * n + 1] for n in range(4)]) == (0, 1, 2, 4, 8)
+    assert worker_levels([[n] for n in range(16)]) == (0, 1, 2, 4, 16)
+    assert worker_levels([[0]]) == (0, 1)
+
+
+def test_experiment_rejects_runs_that_would_time_out(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def started(*_arguments: object) -> None:
+        pytest.fail("a study was started")
+
+    # A real study takes hours and changes the power plan.
+    monkeypatch.setattr("joulegap.experiment.execute.prepare", started)
+    monkeypatch.setattr("joulegap.experiment.execute.execute", started)
+    assert main(["experiment", "--seconds", "120", "--results", str(tmp_path)]) == 2
+    assert "at most 30 seconds" in capsys.readouterr().err
+    assert not list(tmp_path.iterdir())
+
+
 def test_validate_saves_every_level(tmp_path: Path) -> None:
     output = tmp_path / "validation.json"
     options = ["--repeats", "1", "--seconds", "0.3", "--cooldown", "0", "--output", str(output)]
     # A constant fake meter cannot separate idle from load, so the gate must fail.
     with pytest.MonkeyPatch.context() as patch:
-        patch.setattr("joulegap.validate.LEVELS", (0, 1))
+        patch.setattr("joulegap.validate.physical_cores", lambda: [[0]])
         patch.setattr("joulegap.validate.coefficient_of_variation", lambda _values: 0.0)
         assert main(["validate", *options]) == 1
     document = json.loads(output.read_text())

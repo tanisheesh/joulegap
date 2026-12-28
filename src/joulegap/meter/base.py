@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass
+from itertools import pairwise
 from typing import Literal, Protocol
 
 ChannelKind = Literal["package", "core", "other"]
@@ -96,3 +97,15 @@ def energy_between(channels: Sequence[Channel], before: Reading, after: Reading)
     package = package_index(channels)
     cores = tuple(j for c, j in zip(channels, joules, strict=True) if c.kind == "core")
     return Energy(after.time_s - before.time_s, joules[package], cores)
+
+
+def energy_over(channels: Sequence[Channel], readings: Sequence[Reading]) -> Energy:
+    """Total energy over a series of readings, so that a counter may wrap once between each two."""
+    if len(readings) < 2:
+        raise MeterError("energy needs at least two readings")
+    parts = [energy_between(channels, a, b) for a, b in pairwise(readings)]
+    return Energy(
+        readings[-1].time_s - readings[0].time_s,
+        sum(part.package_j for part in parts),
+        tuple(sum(core) for core in zip(*(part.cores_j for part in parts), strict=True)),
+    )

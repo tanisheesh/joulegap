@@ -181,6 +181,14 @@ def test_curve_fit_recovers_its_parameters() -> None:
         fit_curve([1, 2], [3, 4], 5.0)
 
 
+def test_curve_fits_a_machine_that_draws_a_lot() -> None:
+    truth = PowerCurve(40, 400, 3.0)
+    busy = [1, 4, 12, 24]
+    fitted = fit_curve(busy, [truth.power(n) for n in busy], 40)
+    assert fitted.span_w == pytest.approx(400, rel=1e-3)
+    assert fitted.scale == pytest.approx(3, rel=1e-3)
+
+
 def test_report_writes_everything_and_model_beats_baseline(study: Path, tmp_path: Path) -> None:
     summary = build_report(study, tmp_path / "figures", 0.05, seed=1)
     for name in ("comparisons.csv", "predictions.csv", "summary.json"):

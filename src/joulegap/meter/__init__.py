@@ -12,6 +12,7 @@ from joulegap.meter.base import (
     MeterError,
     Reading,
     energy_between,
+    energy_over,
     package_index,
 )
 from joulegap.meter.fake import FakeMeter
@@ -24,6 +25,7 @@ __all__ = [
     "MeterError",
     "Reading",
     "energy_between",
+    "energy_over",
     "open_meter",
     "package_index",
 ]

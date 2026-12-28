@@ -174,10 +174,6 @@ if sys.platform == "win32":
                 except MeterError as error:
                     problems.append(str(error))
             self._devices.sort(key=lambda device: _device_order(device.channels))
-            if not cores:
-                for device in self._devices[1:]:
-                    device.close()
-                del self._devices[1:]
             self._channels = tuple(c for device in self._devices for c in device.channels)
             try:
                 package_index(self._channels)
@@ -185,6 +181,11 @@ if sys.platform == "win32":
                 self.close()
                 detail = "; ".join([str(error), *problems])
                 raise MeterError(f"no usable Windows energy meter: {detail}") from error
+            if not cores:
+                for device in self._devices[1:]:
+                    device.close()
+                del self._devices[1:]
+                self._channels = self._devices[0].channels
 
         @property
         def channels(self) -> tuple[Channel, ...]:

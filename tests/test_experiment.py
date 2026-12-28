@@ -233,3 +233,15 @@ def test_changed_settings_are_refused(tmp_path: Path) -> None:
     changed = Settings(blocks=9, seed=3, include_reduced=False)
     with pytest.raises(ValueError, match="different settings"):
         study_in(tmp_path, changed)
+
+
+def test_resuming_with_another_meter_is_refused(tmp_path: Path) -> None:
+    study = study_in(tmp_path)
+    with pytest.raises(ValueError, match="measured with the 'fake' meter"):
+        prepare(study, lambda _config, _units: measurement(), "windows-emi")
+
+
+@pytest.mark.parametrize("seconds", [0, 31])
+def test_run_length_must_fit_the_timeout(seconds: float) -> None:
+    with pytest.raises(ValueError, match="at most 30 seconds"):
+        Settings(blocks=1, seed=1, target_s=seconds)

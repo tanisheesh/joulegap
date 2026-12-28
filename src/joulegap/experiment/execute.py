@@ -44,6 +44,11 @@ class Settings:
     reduced_limit_pct: int = 99
     include_reduced: bool = True
 
+    def __post_init__(self) -> None:
+        longest = self.timeout_s / 2
+        if not 0 < self.target_s <= longest:
+            raise ValueError(f"each run must last more than 0 and at most {longest:g} seconds")
+
 
 @dataclass
 class Study:
@@ -96,6 +101,11 @@ def prepare(study: Study, measure: Measure, meter_name: str) -> None:
         if saved["settings"] != settings:
             raise ValueError(
                 f"{path} was started with different settings; use a new study name or the same ones"
+            )
+        if saved["meter"] != meter_name:
+            raise ValueError(
+                f"{path} was measured with the '{saved['meter']}' meter, not '{meter_name}'; "
+                "use a new study name"
             )
         study.units = saved["units"]
         return

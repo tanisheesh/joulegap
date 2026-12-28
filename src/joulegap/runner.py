@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 import os
 import shutil
 import subprocess
@@ -15,7 +16,7 @@ from typing import IO
 
 import psutil
 
-from joulegap.meter import Energy, Meter, energy_between, open_meter
+from joulegap.meter import Energy, Meter, Reading, energy_between, energy_over, open_meter
 from joulegap.system import Sensors, background_share, cpu_snapshot, on_mains_power
 
 # Workloads must not start their own thread pools behind the experiment's back.
@@ -24,6 +25,9 @@ SINGLE_THREADED_MATH = {
     "MKL_NUM_THREADS": "1",
     "OMP_NUM_THREADS": "1",
 }
+
+# More than any single processor package draws. Decides how often a wrapping counter is read.
+HIGHEST_POWER_W = 1000.0
 
 
 class RunError(RuntimeError):
@@ -194,6 +198,28 @@ def _locate(program: str) -> str:
     return str(Path(found).absolute()) if found else program
 
 
+def _wait(
+    process: subprocess.Popen[bytes], meter: Meter, timeout_s: float
+) -> tuple[int, list[Reading]]:
+    """Wait for the exit code. Also return readings close enough to notice every counter wrap.
+
+    The 32-bit counters behind Linux powercap can wrap within minutes. The Windows counter does
+    not wrap, so nothing is read there while the command runs.
+    """
+    ranges = [c.wrap * c.joules_per_count for c in meter.channels if c.wrap is not None]
+    step = min(ranges) / HIGHEST_POWER_W if ranges else math.inf
+    deadline = time.perf_counter() + timeout_s
+    readings: list[Reading] = []
+    while True:
+        try:
+            left = max(deadline - time.perf_counter(), 0.0)
+            return process.wait(min(step, left)), readings
+        except subprocess.TimeoutExpired:
+            if time.perf_counter() >= deadline:
+                raise
+            readings.append(meter.read())
+
+
 def measure_command(command: Sequence[str], meter: Meter, timeout_s: float) -> CommandRun:
     """Measure a command from launch to exit, discarding its output."""
     located = [_locate(command[0]), *command[1:]]
@@ -206,14 +232,15 @@ def measure_command(command: Sequence[str], meter: Meter, timeout_s: float) -> C
     except OSError as error:
         raise RunError(f"cannot start '{command[0]}': {error.strerror}") from error
     try:
-        exit_code = process.wait(timeout_s)
+        exit_code, during = _wait(process, meter, timeout_s)
     except subprocess.TimeoutExpired as error:
         raise RunError(f"timed out after {timeout_s:g} s") from error
     finally:
         _kill_tree(process.pid)
         process.wait()
     elapsed = time.perf_counter() - start
-    return CommandRun(elapsed, energy_between(meter.channels, before, meter.read()), exit_code)
+    energy = energy_over(meter.channels, [before, *during, meter.read()])
+    return CommandRun(elapsed, energy, exit_code)
 
 
 def measure_idle(instruments: Instruments, seconds: float) -> Measurement:
