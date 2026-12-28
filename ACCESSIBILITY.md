@@ -6,7 +6,7 @@
 
 ## Conformance Target
 
-We aim to conform to **WCAG 2.1 Level AA** on the landing page.
+We aim to conform to **WCAG 2.1 Level AA** on [joulegap.tanisheesh.in](https://joulegap.tanisheesh.in).
 
 ---
 

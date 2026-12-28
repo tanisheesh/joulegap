@@ -7,6 +7,7 @@
 </p>
 
 <p align="center">
+  <a href="https://joulegap.tanisheesh.in"><strong>Website</strong></a> ·
   <a href="docs/USAGE.md">Usage</a> ·
   <a href="docs/PROTOCOL.md">Protocol</a> ·
   <a href="docs/ARCHITECTURE.md">Architecture</a> ·
@@ -17,15 +18,15 @@
 <p align="center">
   <a href="https://github.com/tanisheesh/joulegap/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/tanisheesh/joulegap/ci.yml?branch=main&style=flat-square&logo=githubactions&logoColor=white&label=CI" alt="CI"></a>
   <a href="https://github.com/tanisheesh/joulegap/actions/workflows/codeql.yml"><img src="https://img.shields.io/github/actions/workflow/status/tanisheesh/joulegap/codeql.yml?branch=main&style=flat-square&logo=github&logoColor=white&label=CodeQL" alt="CodeQL"></a>
-  <img src="https://img.shields.io/badge/License-GPL--3.0-257de0?style=flat-square" alt="License">
-  <a href="https://github.com/sponsors/tanisheesh"><img src="https://img.shields.io/badge/Sponsor-GitHub_Sponsors-EA4AAA?style=flat-square&logo=githubsponsors&logoColor=white" alt="Sponsor"></a>
-  <a href="https://buymeacoffee.com/tanisheesh"><img src="https://img.shields.io/badge/Buy_Me_a_Coffee-FFDD00?style=flat-square&logo=buymeacoffee&logoColor=black" alt="Buy Me a Coffee"></a>
-  <br>
   <img src="https://img.shields.io/badge/Python-3776AB?style=flat-square&logo=python&logoColor=white" alt="Python">
   <img src="https://img.shields.io/badge/Rust-000000?style=flat-square&logo=rust&logoColor=white" alt="Rust">
   <img src="https://img.shields.io/badge/NumPy-013243?style=flat-square&logo=numpy&logoColor=white" alt="NumPy">
   <img src="https://img.shields.io/badge/SciPy-8CAAE6?style=flat-square&logo=scipy&logoColor=white" alt="SciPy">
   <img src="https://img.shields.io/badge/Polars-CD792C?style=flat-square&logo=polars&logoColor=white" alt="Polars">
+  <img src="https://img.shields.io/badge/License-GPL--3.0-257de0?style=flat-square" alt="License">
+  <a href="https://github.com/sponsors/tanisheesh"><img src="https://img.shields.io/badge/Sponsor-GitHub_Sponsors-EA4AAA?style=flat-square&logo=githubsponsors&logoColor=white" alt="Sponsor"></a>
+  <a href="https://buymeacoffee.com/tanisheesh"><img src="https://img.shields.io/badge/Buy_Me_a_Coffee-FFDD00?style=flat-square&logo=buymeacoffee&logoColor=black" alt="Buy Me a Coffee"></a>
+  <img src="https://komarev.com/ghpvc/?username=tanisheesh-joulegap&style=flat-square&color=06b6d4&label=views" alt="Views">
 </p>
 
 ---
@@ -71,15 +72,6 @@ The [paper draft](docs/paper/draft.md) has the numbers with intervals. The raw r
 - All conclusions come from one laptop with a low power limit.
 - The counters cover the processor package. Disk and screen are not included, and memory probably is not.
 - The counters update about once per millisecond, so very short functions cannot be measured.
-
----
-
-## Live stats
-
-<p align="center">
-  <img src="https://komarev.com/ghpvc/?username=tanisheesh-joulegap&style=flat-square&color=06b6d4&label=views" alt="Views">
-  <a href="https://github.com/tanisheesh/joulegap/graphs/commit-activity"><img src="https://img.shields.io/github/commit-activity/m/tanisheesh/joulegap?style=flat-square&label=commits&color=2563EB" alt="Commits per month"></a>
-</p>
 
 ---
 
@@ -133,10 +125,11 @@ GitHub's "Cite this repository" button uses [CITATION.cff](CITATION.cff).
 | [Architecture](docs/ARCHITECTURE.md) | Components, measurement sequence and saved files |
 | [Decisions](docs/DECISIONS.md) | Choices, trade-offs and dependency licences |
 | [Setup](docs/SETUP.md) | Install from source, run the checks, repeat the study |
-| [Release](docs/DEPLOY.md) | How a release is made |
+| [Release](docs/DEPLOY.md) | How a release is made and how the website is deployed |
 | [PRD](docs/PRD.md) | Goals, requirements and limits of scope |
 | [Research plan](docs/research/RESEARCH.md) | The original plan |
 | [Sources](docs/research/SOURCES.md) | Papers read and searches made |
+| [Accessibility](ACCESSIBILITY.md) | Accessibility of the website |
 | [Contributing](CONTRIBUTING.md) | Workflow, checks and commit style |
 | [Changelog](CHANGELOG.md) | Release history |
 | [Security](SECURITY.md) | How to report a vulnerability |

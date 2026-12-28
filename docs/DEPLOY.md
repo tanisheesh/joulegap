@@ -53,7 +53,7 @@ Delete the GitHub release and publish a fixed version under a new number. A Zeno
 
 ## 6. Landing page
 
-The page is built from the files in `results/main`, so its numbers change only when the results do.
+The page is live at [joulegap.tanisheesh.in](https://joulegap.tanisheesh.in). It is built from the files in `results/main`, so its numbers change only when the results do.
 
 ```bash
 uv run python -m web.build --url http://localhost:8000
@@ -64,7 +64,7 @@ uv run python -m http.server 8000 --directory web/dist
 
 1. In the repository settings, open **Pages** and set the source to **GitHub Actions**.
 2. Run the **Deploy landing page** workflow once.
-3. For a custom domain, enter it in the same settings and point a DNS `CNAME` record at `tanisheesh.github.io`. The build reads the address from the settings.
+3. The custom domain is set in the same place, with a DNS `CNAME` record from `joulegap` to `tanisheesh.github.io`. The build reads the address from the settings.
 4. For search engines, set the repository variable `INDEXNOW_KEY` and the repository's homepage. `seo-ping.yml` does the rest.
 
 GitHub Pages cannot send custom security headers, so the content security policy is a `<meta>` tag in the page. To undo a deployment, revert the commit or run the workflow again from an older one.

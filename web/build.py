@@ -18,7 +18,7 @@ from web.tables import comparison_table, pattern_table, waiting_table
 
 ROOT = Path(__file__).resolve().parents[1]
 WEB = ROOT / "web"
-DEFAULT_URL = "https://tanisheesh.github.io/joulegap"
+DEFAULT_URL = "https://joulegap.tanisheesh.in"
 REPOSITORY = "https://github.com/tanisheesh/joulegap"
 UPDATED = "2026-12-28"
 
