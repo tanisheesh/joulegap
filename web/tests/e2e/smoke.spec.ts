@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
-const ROUTES = ["/", "/privacy", "/terms"];
+const ROUTES = ["/", "/paper", "/privacy", "/terms"];
 
 test.describe("smoke, layout, and accessibility", () => {
   for (const route of ROUTES) {

@@ -11,6 +11,7 @@ joulegap is a command line tool and a study. The study made ${FACTS.total} compa
 ## Pages
 
 - [Home](${SITE_URL}/): the results, a chart of every comparison, limits and install steps
+- [Paper](${SITE_URL}/paper): preprint with the method, all results and their intervals
 - [API Docs](${SITE_URL}/api-docs): the health endpoint of this website
 - [Privacy Policy](${SITE_URL}/privacy): what the website processes
 - [Terms of Use](${SITE_URL}/terms): terms and licence
@@ -20,7 +21,7 @@ joulegap is a command line tool and a study. The study made ${FACTS.total} compa
 - [Usage](${docUrl("docs/USAGE.md")}): all commands and options
 - [Protocol](${docUrl("docs/PROTOCOL.md")}): how the study was planned and measured
 - [Architecture](${docUrl("docs/ARCHITECTURE.md")}): how the tool works
-- [Paper draft](${docUrl("docs/paper/draft.md")}): the full results with intervals
+- [Paper as Markdown](${docUrl("docs/paper/draft.md")}): source text of the preprint
 
 ## Source and author
 

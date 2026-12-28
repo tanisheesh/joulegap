@@ -35,8 +35,8 @@ export default function HomePage() {
         </p>
         <div className="mt-7 flex flex-wrap gap-3">
           <ButtonLink href="#install">Measure your own code</ButtonLink>
-          <ButtonLink href={docUrl("docs/paper/draft.md")} variant="secondary">
-            Read the paper draft
+          <ButtonLink href="/paper" variant="secondary">
+            Read the paper
           </ButtonLink>
         </div>
       </PowerExplorer>

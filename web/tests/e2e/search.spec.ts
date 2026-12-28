@@ -29,7 +29,7 @@ test("crawlers find the sitemap, and every page in it works", async ({ request }
 
   const sitemap = await (await request.get("/sitemap.xml")).text();
   const pages = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1] ?? "");
-  expect(pages.length).toBe(4);
+  expect(pages.length).toBe(5);
   for (const page of pages) {
     const { pathname } = new URL(page);
     expect((await request.get(pathname)).status()).toBe(200);
@@ -44,7 +44,7 @@ test("the IndexNow route shows a key only if one is set", async ({ request }) =>
 
 test("each page has its own title, description and address", async ({ page }) => {
   const seen = new Set<string>();
-  for (const path of ["/", "/privacy", "/terms"]) {
+  for (const path of ["/", "/paper", "/privacy", "/terms"]) {
     await page.goto(path);
     const title = await page.title();
     expect(title.length).toBeLessThan(60);
@@ -55,7 +55,19 @@ test("each page has its own title, description and address", async ({ page }) =>
     expect(description?.length).toBeGreaterThanOrEqual(150);
     expect(description?.length).toBeLessThanOrEqual(160);
   }
-  expect(seen.size).toBe(3);
+  expect(seen.size).toBe(4);
+});
+
+test("Google Scholar finds the paper and its PDF", async ({ page, request }) => {
+  await page.goto("/paper");
+  const tag = (name: string) => page.locator(`meta[name="${name}"]`).getAttribute("content");
+  expect(await tag("citation_title")).toBe(await page.locator("h1").textContent());
+  expect(await tag("citation_doi")).toBe("10.5281/zenodo.25711729");
+  expect(await tag("citation_publication_date")).toBe("2026/12/28");
+  expect(await tag("citation_pdf_url")).toBe(`${SITE}/paper.pdf`);
+  const pdf = await request.get("/paper.pdf");
+  expect(pdf.status()).toBe(200);
+  expect(pdf.headers()["content-type"]).toBe("application/pdf");
 });
 
 test("the preview image and the structured data are valid", async ({ page, request }) => {

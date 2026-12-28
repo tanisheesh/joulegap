@@ -42,6 +42,16 @@ def test_the_sentences_on_the_page_hold_in_the_data() -> None:
     assert others["model"]["correct"] <= others["baseline"]["correct"]
 
 
+def test_the_paper_page_repeats_the_paper() -> None:
+    draft = Path("docs/paper/draft.md").read_text(encoding="utf-8")
+    page = Path("web/src/data/paper.ts").read_text(encoding="utf-8")
+    title = draft.splitlines()[0].removeprefix("# ")
+    abstract = draft.split("**Abstract.** ")[1].split("\n")[0]
+    doi = json.loads(Path("docs/paper/zenodo.json").read_text(encoding="utf-8"))["doi"]
+    for text in (title, abstract, doi):
+        assert json.dumps(text, ensure_ascii=False) in page
+
+
 def test_missing_results_are_an_error(tmp_path: Path) -> None:
     header = (RESULTS / "comparisons.csv").read_text(encoding="utf-8").splitlines()[0]
     (tmp_path / "comparisons.csv").write_text(header + "\n", encoding="utf-8")
