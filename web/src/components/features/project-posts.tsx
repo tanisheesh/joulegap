@@ -1,4 +1,27 @@
 import { Section } from "@/components/ui/section";
+import { SITE_URL } from "@/lib/site";
+
+const VIDEO = {
+  src: "/joulegap-demo.mp4",
+  poster: "/joulegap-demo.jpg",
+  title: "The study in 23 seconds",
+  description:
+    "What 90 code changes did to time and energy, how to place your own change in the chart, and what spinning instead of sleeping costs.",
+  uploaded: "2026-12-28",
+} as const;
+
+const VIDEO_JSON_LD = {
+  "@context": "https://schema.org",
+  "@type": "VideoObject",
+  name: `joulegap: ${VIDEO.title}`,
+  description: VIDEO.description,
+  uploadDate: VIDEO.uploaded,
+  duration: "PT23S",
+  contentUrl: `${SITE_URL}${VIDEO.src}`,
+  thumbnailUrl: `${SITE_URL}${VIDEO.poster}`,
+};
+
+const TEXT_LINK = "text-accent underline underline-offset-4";
 
 const POSTS = [
   {
@@ -15,6 +38,38 @@ const POSTS = [
   { site: "Mastodon", href: "https://mastodon.social/@tanisheesh/117863192680258900" },
   { site: "Reddit", href: "https://www.reddit.com/user/tanisheesh/comments/1yvhbf2" },
 ] as const;
+
+export function DemoVideo() {
+  return (
+    <Section id="video" title={VIDEO.title} intro={VIDEO.description}>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(VIDEO_JSON_LD).replace(/</g, "\\u003c") }}
+      />
+      <video
+        controls
+        playsInline
+        preload="none"
+        poster={VIDEO.poster}
+        aria-label={VIDEO.title}
+        className="aspect-video w-full max-w-4xl rounded-md border border-line"
+      >
+        <source src={VIDEO.src} type="video/mp4" />
+      </video>
+      <p className="mt-3 text-sm text-quiet">
+        No speech, only music: &quot;Happy Beats / Business Moves Vol. 12&quot; by Sascha Ende (
+        <a href="https://ende.app/en" className={TEXT_LINK}>
+          ende.app
+        </a>
+        ),{" "}
+        <a href="https://creativecommons.org/licenses/by/4.0/" className={TEXT_LINK}>
+          CC BY 4.0
+        </a>
+        , shortened.
+      </p>
+    </Section>
+  );
+}
 
 export function ProjectPosts() {
   return (

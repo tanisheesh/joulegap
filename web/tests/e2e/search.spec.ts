@@ -82,7 +82,7 @@ test("the preview image and the structured data are valid", async ({ page, reque
     "summary_large_image",
   );
 
-  const raw = await page.locator('script[type="application/ld+json"]').textContent();
+  const raw = await page.locator('script[type="application/ld+json"]').first().textContent();
   const types = (JSON.parse(raw ?? "") as { "@graph": { "@type": string }[] })["@graph"];
   expect(types.map((entry) => entry["@type"])).toEqual([
     "WebSite",
@@ -90,6 +90,11 @@ test("the preview image and the structured data are valid", async ({ page, reque
     "SoftwareSourceCode",
     "Person",
   ]);
+  const video = await page.locator("section:has(#video) script").textContent();
+  expect(JSON.parse(video ?? "")).toMatchObject({
+    contentUrl: `${SITE}/joulegap-demo.mp4`,
+    thumbnailUrl: `${SITE}/joulegap-demo.jpg`,
+  });
 });
 
 test("the content policy blocks foreign scripts", async ({ request }) => {

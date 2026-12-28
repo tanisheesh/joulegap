@@ -43,6 +43,16 @@ It is also a study. Thirteen workloads in Rust and Python cover six common optim
 
 ---
 
+## Demo
+
+<p align="center">
+  <a href="https://joulegap.tanisheesh.in/#video"><img src="web/public/joulegap-demo.jpg" width="720" alt="Watch the 23 second demo: 84 of 90 changes agree, 4 are faster but use more energy"></a>
+</p>
+
+Music in the video: "Happy Beats / Business Moves Vol. 12" by Sascha Ende, [ende.app](https://ende.app/en), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), shortened.
+
+---
+
 ## Posts about this project
 
 Find the blog post and the other posts about joulegap here:

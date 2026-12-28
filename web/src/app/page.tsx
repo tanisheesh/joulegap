@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { EnergyStrips } from "@/components/features/energy-strips";
 import { PowerExplorer } from "@/components/features/power-explorer";
-import { ProjectPosts } from "@/components/features/project-posts";
+import { DemoVideo, ProjectPosts } from "@/components/features/project-posts";
 import { WaitingTable } from "@/components/features/waiting-table";
 import { ButtonLink } from "@/components/ui/button-link";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -168,6 +168,8 @@ export default function HomePage() {
           </li>
         </ul>
       </Section>
+
+      <DemoVideo />
 
       <ProjectPosts />
     </main>

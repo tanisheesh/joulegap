@@ -38,6 +38,19 @@ for (const { path, status } of PAGES) {
   }
 }
 
+test("the demo video and its poster are served", async ({ page, request }) => {
+  await page.goto("/");
+  const video = page.locator("video");
+  await expect(video).toHaveAttribute("poster", "/joulegap-demo.jpg");
+  expect((await request.get("/joulegap-demo.jpg")).headers()["content-type"]).toBe("image/jpeg");
+  const file = await request.get("/joulegap-demo.mp4");
+  expect(file.headers()["content-type"]).toBe("video/mp4");
+  expect((await file.body()).length).toBeLessThan(5_000_000);
+  await expect(page.getByRole("region", { name: "The study in 23 seconds" })).toContainText(
+    "Sascha Ende",
+  );
+});
+
 test("the home page links to every post", async ({ page }) => {
   await page.goto("/");
   const links = page.getByRole("region", { name: "Posts about this project" }).getByRole("link");
