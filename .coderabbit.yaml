@@ -31,31 +31,32 @@ reviews:
 
   path_filters:
     - "!**/*.lock"
+    - "!**/package-lock.json"
     - "!**/pnpm-lock.yaml"
     - "!**/uv.lock"
-    - "!results/**/*.jsonl"
     - "!**/dist/**"
     - "!**/.next/**"
     - "!**/coverage/**"
     - "!**/playwright-report/**"
 
   path_instructions:
-    - path: "src/joulegap/{meter,runner.py,experiment}/**"
+    - path: "**/{app/api,api,server,routes,webhooks}/**"
       instructions: |
-        - Check that nothing slow happens between the package reading before GO and the one after DONE.
-        - Check that power plan changes are always undone and that only our own processes are stopped.
-    - path: "src/joulegap/{analysis,stats.py}/**"
-      instructions: |
-        - Check that "not significant" is never treated as "equal" and that dropped runs are counted.
+        - Verify strict Zod/Pydantic input validation before DB writes (no mass assignment).
+        - Verify both authentication AND resource ownership/authorization checks (prevent IDOR).
+        - Check webhook signature verification uses HMAC-SHA256 + timingSafeEqual on raw body.
+        - Flag any hardcoded secrets, SSRF risks, or unvalidated LLM JSON outputs.
+        - Ensure non-empty error handling with clean HTTP status codes.
     - path: "**/components/**"
       instructions: |
         - Enforce reusable primitives (`components/ui/`) vs feature components (`components/features/`).
         - Flag AI-slop UI clichés (purple/pink gradients, neon glows, fake hardcoded metrics, emoji UI headings, dead buttons).
         - Ensure Loading, Empty, Error, and Populated states are all handled.
         - Check semantic HTML, keyboard focusability, accessibility labels, and responsive overflow safety.
-    - path: "**/{tests,e2e}/**"
+    - path: "**/{tests,test,e2e,__tests__}/**"
       instructions: |
-        - Verify real assertions on behavior and edge cases. Flag skipped tests and tests that need an energy meter.
+        - Verify real assertions on behavior, edge cases, and failure status codes (400/401/403/404).
+        - Flag skipped tests (`test.skip`), brittle selectors, or tests that mock away the logic being tested.
     - path: ".github/workflows/**"
       instructions: |
         - Check least-privilege permissions, pin/use Node 24 compatible action majors, and flag pull_request_target misuse or script injection from PR metadata.
@@ -75,15 +76,19 @@ reviews:
       enabled: true
     eslint:
       enabled: true
+    biome:
+      enabled: true
     oxc:
       enabled: true
     reactDoctor:
       enabled: true
     ruff:
       enabled: true
-    clippy:
-      enabled: true
     markdownlint:
+      enabled: true
+    hadolint:
+      enabled: true
+    psscriptanalyzer:
       enabled: true
 
 chat:

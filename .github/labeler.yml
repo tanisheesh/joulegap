@@ -6,34 +6,17 @@
 
 changed-files-labels-limit: 6
 
-meter:
-  - changed-files:
-      - any-glob-to-any-file:
-          - "src/joulegap/meter/**"
-          - "src/joulegap/runner.py"
-          - "src/joulegap/power_plan.py"
-
-analysis:
-  - changed-files:
-      - any-glob-to-any-file:
-          - "src/joulegap/analysis/**"
-          - "src/joulegap/stats.py"
-
-website:
+frontend:
   - changed-files:
       - any-glob-to-any-file:
           - "web/**"
 
-workloads:
+backend:
   - changed-files:
       - any-glob-to-any-file:
+          - "src/joulegap/**"
           - "rust/**"
-          - "src/joulegap/workloads/**"
-
-results:
-  - changed-files:
-      - any-glob-to-any-file:
-          - "results/**"
+          - "**/*.py"
 
 tests:
   - changed-files:
@@ -60,6 +43,9 @@ security:
   - changed-files:
       - any-glob-to-any-file:
           - "SECURITY.md"
+          - "**/*auth*"
+          - "**/*webhook*"
+          - "**/*crypto*"
           - ".github/workflows/codeql.yml"
           - ".github/workflows/secret-scan.yml"
           - ".github/workflows/dependency-review.yml"

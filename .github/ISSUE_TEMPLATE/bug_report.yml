@@ -20,7 +20,7 @@ body:
     attributes:
       label: What happened?
       description: A clear description of the bug.
-      placeholder: joulegap doctor reports no meter on a laptop that has one.
+      placeholder: When I click "Sync", the dashboard shows an empty state even though I have commits.
     validations:
       required: true
 
@@ -28,7 +28,7 @@ body:
     id: expected
     attributes:
       label: What did you expect?
-      placeholder: The meter check should pass.
+      placeholder: The dashboard should list my latest commits.
     validations:
       required: true
 
@@ -37,8 +37,9 @@ body:
     attributes:
       label: Steps to reproduce
       placeholder: |
-        1. Run ...
-        2. See error ...
+        1. Go to ...
+        2. Click ...
+        3. See error ...
     validations:
       required: true
 
@@ -47,8 +48,9 @@ body:
     attributes:
       label: Where does it happen?
       options:
-        - Real energy meter
-        - Fake meter
+        - Live site
+        - Local development
+        - Self-hosted / Docker
         - Not sure
     validations:
       required: true
@@ -57,8 +59,8 @@ body:
     id: environment
     attributes:
       label: Environment
-      description: Processor, operating system and Python version.
-      placeholder: AMD Ryzen 5 5625U on Windows 11, Python 3.12
+      description: Browser / OS / runtime version, whatever is relevant.
+      placeholder: Chrome 129 on Windows 11 · Node 22
 
   - type: textarea
     id: logs

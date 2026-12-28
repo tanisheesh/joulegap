@@ -29,19 +29,19 @@ Closes #
 
 ## Testing & Verification
 
-<!-- Commands run and tests added. -->
+<!-- Commands run, unit/integration/E2E tests added, and preview/live check notes. -->
 
 - [ ] Lint, format, typecheck, and build pass locally
 - [ ] Unit / integration tests pass (and new tests added for new logic or bugfix)
-- [ ] UI verified at mobile (`375px`) & desktop (`1280px`) with 0 console errors *(if the website changed)*
-- [ ] Measured on real hardware after `joulegap doctor` passed *(if results changed)*
+- [ ] UI verified at mobile (`375px`) & desktop (`1280px`) with 0 console errors *(if UI changed)*
+- [ ] Verified on the preview or live deployment
 
 ## Security & Quality Checklist
 
-- [ ] Follows `AGENTS.md` (typed, files under 300 lines, honest numbers)
-- [ ] Every number in the docs comes from a file in `results/`
-- [ ] No secrets, debug prints, new lint suppressions, or unrelated changes
-- [ ] Docs and `CHANGELOG.md` updated if needed
+- [ ] Follows `AGENTS.md` (kebab-case/snake_case, modular files <= 300 lines, reusable components, no AI slop)
+- [ ] Inputs validated at API/action boundaries (Zod/Pydantic) and auth/ownership checked
+- [ ] No secrets, debug logs, `@ts-ignore`, empty `catch {}`, or unrelated changes
+- [ ] Docs, `.env.example`, and `CHANGELOG.md` updated if needed
 
 <!--
   Tanish Poddar · https://tanisheesh.in · https://linkedin.com/in/tanisheesh
