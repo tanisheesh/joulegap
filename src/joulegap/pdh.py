@@ -2,9 +2,8 @@
 
 from __future__ import annotations
 
-import ctypes
+import ctypes.wintypes
 import sys
-from ctypes import wintypes
 
 _PDH_FMT_DOUBLE = 0x00000200
 _PDH_MORE_DATA = 0x800007D2
@@ -15,11 +14,11 @@ PERFORMANCE_PATH = r"\Processor Information(_Total)\% Processor Performance"
 
 
 class _CounterValue(ctypes.Structure):
-    _fields_ = (("status", wintypes.DWORD), ("value", ctypes.c_double))
+    _fields_ = (("status", ctypes.wintypes.DWORD), ("value", ctypes.c_double))
 
 
 class _CounterItem(ctypes.Structure):
-    _fields_ = (("name", wintypes.LPWSTR), ("value", _CounterValue))
+    _fields_ = (("name", ctypes.wintypes.LPWSTR), ("value", _CounterValue))
 
 
 def tenths_kelvin_to_celsius(value: float) -> float | None:
@@ -34,21 +33,21 @@ if sys.platform == "win32":
 
         def __init__(self) -> None:
             self._pdh = ctypes.WinDLL("pdh")
-            self._query = wintypes.HANDLE()
+            self._query = ctypes.wintypes.HANDLE()
             self._pdh.PdhOpenQueryW(None, 0, ctypes.byref(self._query))
             self._temperature = self._add(TEMPERATURE_PATH)
             self._performance = self._add(PERFORMANCE_PATH)
             self._pdh.PdhCollectQueryData(self._query)
 
-        def _add(self, path: str) -> wintypes.HANDLE | None:
-            counter = wintypes.HANDLE()
+        def _add(self, path: str) -> ctypes.wintypes.HANDLE | None:
+            counter = ctypes.wintypes.HANDLE()
             status = self._pdh.PdhAddEnglishCounterW(self._query, path, 0, ctypes.byref(counter))
             return counter if status == 0 else None
 
-        def _values(self, counter: wintypes.HANDLE | None) -> list[float]:
+        def _values(self, counter: ctypes.wintypes.HANDLE | None) -> list[float]:
             if counter is None:
                 return []
-            size, count = wintypes.DWORD(), wintypes.DWORD()
+            size, count = ctypes.wintypes.DWORD(), ctypes.wintypes.DWORD()
             args = (counter, _PDH_FMT_DOUBLE, ctypes.byref(size), ctypes.byref(count))
             status = self._pdh.PdhGetFormattedCounterArrayW(*args, None) & 0xFFFFFFFF
             if status != _PDH_MORE_DATA:

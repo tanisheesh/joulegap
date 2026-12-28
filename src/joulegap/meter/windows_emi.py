@@ -5,11 +5,10 @@ A normal user process can open the device; no driver is installed and no admin r
 
 from __future__ import annotations
 
-import ctypes
+import ctypes.wintypes
 import re
 import struct
 import sys
-from ctypes import wintypes
 
 from joulegap.meter.base import Channel, ChannelKind, MeterError, Reading, package_index
 
@@ -93,7 +92,7 @@ if sys.platform == "win32":
 
     def _device_paths() -> list[str]:
         cfgmgr = ctypes.WinDLL("cfgmgr32")
-        size = wintypes.ULONG()
+        size = ctypes.wintypes.ULONG()
         guid = ctypes.byref(_EMI_INTERFACE)
         if cfgmgr.CM_Get_Device_Interface_List_SizeW(ctypes.byref(size), guid, None, 0) != 0:
             return []
@@ -110,12 +109,12 @@ if sys.platform == "win32":
             self._kernel32.CreateFileW.restype = ctypes.c_void_p
             self._kernel32.DeviceIoControl.argtypes = (
                 ctypes.c_void_p,
-                wintypes.DWORD,
+                ctypes.wintypes.DWORD,
                 ctypes.c_void_p,
-                wintypes.DWORD,
+                ctypes.wintypes.DWORD,
                 ctypes.c_void_p,
-                wintypes.DWORD,
-                ctypes.POINTER(wintypes.DWORD),
+                ctypes.wintypes.DWORD,
+                ctypes.POINTER(ctypes.wintypes.DWORD),
                 ctypes.c_void_p,
             )
             self._kernel32.CloseHandle.argtypes = (ctypes.c_void_p,)
@@ -140,7 +139,7 @@ if sys.platform == "win32":
 
         def _ioctl(self, code: int, size: int) -> bytes:
             buffer = ctypes.create_string_buffer(size)
-            returned = wintypes.DWORD()
+            returned = ctypes.wintypes.DWORD()
             ok = self._kernel32.DeviceIoControl(
                 self._handle, code, None, 0, buffer, size, ctypes.byref(returned), None
             )
