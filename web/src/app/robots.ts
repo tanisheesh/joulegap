@@ -11,11 +11,13 @@ const AI_CRAWLERS = [
 ];
 
 export default function robots(): MetadataRoute.Robots {
+  // Google needs the OpenAPI file to render /api-docs.
+  const allow = ["/", "/api/openapi.json"];
   const disallow = ["/api/"];
   return {
     rules: [
-      { userAgent: "*", allow: "/", disallow },
-      { userAgent: AI_CRAWLERS, allow: "/", disallow },
+      { userAgent: "*", allow, disallow },
+      { userAgent: AI_CRAWLERS, allow, disallow },
     ],
     sitemap: `${SITE_URL}/sitemap.xml`,
     host: SITE_URL,

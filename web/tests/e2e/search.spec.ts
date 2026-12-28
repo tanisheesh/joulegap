@@ -2,8 +2,6 @@ import { expect, test } from "@playwright/test";
 
 const SITE = "https://joulegap.tanisheesh.in";
 
-test.skip(({ isMobile }) => isMobile, "These answers do not depend on the screen size");
-
 test("health answers without being cached", async ({ request }) => {
   const response = await request.get("/api/health");
   expect(response.status()).toBe(200);
@@ -85,6 +83,7 @@ test("the preview image and the structured data are valid", async ({ page, reque
 test("the content policy blocks foreign scripts", async ({ request }) => {
   const policy = (await request.get("/")).headers()["content-security-policy"] ?? "";
   expect(policy).toContain("default-src 'self'");
+  expect(policy).toMatch(/script-src 'self' 'unsafe-inline'(;|$)/);
   expect(policy).toContain("frame-ancestors 'none'");
   expect(policy).not.toContain("jsdelivr");
   expect((await request.get("/")).headers()["x-powered-by"]).toBeUndefined();

@@ -6,7 +6,7 @@ const LLMS_TXT = `# ${SITE_NAME}
 
 > ${DESCRIPTION}
 
-joulegap is a command line tool and a study. The study made ${FACTS.total} comparisons with ${FACTS.runs} runs each on one laptop (AMD Ryzen 5 5625U, Windows 11). Time and energy moved in the same direction in ${FACTS.agree}. In ${FACTS.diverge} the faster version used more energy, and all of them replaced sleeping with spinning. These results may not hold on other machines, and the paper draft is not peer reviewed.
+joulegap is a command line tool and a study. The study made ${FACTS.total} comparisons with ${FACTS.runs} runs each on one laptop (AMD Ryzen 5 5625U, Windows 11). Time and energy moved in the same direction in ${FACTS.agree}. In ${FACTS.diverge} the faster version used more energy, and all of them replaced sleeping with spinning. These results may not hold on other machines.
 
 ## Pages
 

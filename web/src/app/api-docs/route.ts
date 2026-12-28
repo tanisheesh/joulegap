@@ -27,11 +27,20 @@ const HTML = `<!doctype html>
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
   </head>
   <body>
+    <noscript>
+      <h1>${SITE_NAME} website API</h1>
+      <p>One endpoint reports whether the website is up. The command line tool runs on your machine and has no web API.</p>
+      <h2>GET /api/health</h2>
+      <p>Returns the status and the uptime of the website as JSON: 200 if it works, 503 if a check failed.</p>
+      <p><a href="/api/openapi.json">OpenAPI description</a> · <a href="/">Home</a></p>
+    </noscript>
     <script id="api-reference" data-url="/api/openapi.json" data-configuration='${OPTIONS}'></script>
     <script src="${SCRIPT_URL}" integrity="${SCRIPT_HASH}" crossorigin="anonymous"></script>
   </body>
 </html>`;
 
+// robots.ts must allow /api/openapi.json, or Google renders this page empty.
+// Crawlers that run no JavaScript read the <noscript> part: list the endpoints there.
 export const dynamic = "force-static";
 
 export function GET() {

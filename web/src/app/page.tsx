@@ -154,8 +154,8 @@ export default function HomePage() {
             cannot say what a power limit does overall.
           </li>
           <li>
-            <strong className="block font-semibold text-ink">Not peer reviewed</strong>
-            The paper is a draft. The{" "}
+            <strong className="block font-semibold text-ink">One study</strong>
+            Nobody has repeated it on another machine yet. The{" "}
             <a href={docUrl("docs/PROTOCOL.md")} className={TEXT_LINK}>
               protocol
             </a>{" "}
