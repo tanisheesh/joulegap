@@ -87,7 +87,7 @@ In the validation run, package power was 5.2 W when idle and 12.8 W with one bus
 
 ### 4.2 RQ1: where energy and time diverge
 
-![Speedup against power ratio](../figures/map.png)
+![Speedup against power ratio for the 90 comparisons in the default power state. Both axes are logarithmic. Above the line, the new version uses more energy.](../figures/map.png)
 
 **Table 1.** Verdicts of the 90 comparisons in the default power state, with 30 paired runs each, and the range of power ratios (new version over old) within each pattern.
 
@@ -123,7 +123,7 @@ At 0.1 ms the wake-up delay is so long compared with the wait that spinning save
 
 ### 4.3 RQ2: turning boost off
 
-![Energy ratios in both power states](../figures/power-limit.png)
+![Energy ratios of the 33 comparisons made in both power states, on a logarithmic axis. The label w1→w12 means one worker replaced by twelve.](../figures/power-limit.png)
 
 The planned estimate is the mean change in the log power ratio over 33 comparisons. It is 0.21 with a 95% interval from −0.66 to 0.31, so the study does not show an overall effect in either direction.
 
@@ -133,7 +133,7 @@ The extra power did not create new divergences. One comparison diverged (`poll` 
 
 ### 4.4 RQ3: predicting the sign
 
-![Predicted and measured power ratios](../figures/predictor.png)
+![Predicted and measured power ratios, faster over slower version, for kernels left out of the fit. Both axes are logarithmic.](../figures/predictor.png)
 
 **Table 3.** Signs of the energy change predicted for kernels that were left out of the fit. The rule says that energy follows time. A comparison counts as decided if its verdict is that time and energy agree or diverge.
 
@@ -206,7 +206,7 @@ Claude Code, an AI coding assistant from Anthropic, did most of the work under t
 
 ## Code and data
 
-Everything is at [github.com/tanisheesh/joulegap](https://github.com/tanisheesh/joulegap): code, protocol, raw runs, tables and figures. The code is meant for release under the GPL-3.0, and the measurements come from the author's own machine. These commands repeat the study and rebuild its tables:
+Everything is at [github.com/tanisheesh/joulegap](https://github.com/tanisheesh/joulegap): code, protocol, raw runs, tables and figures. The code is released under the GPL-3.0, and the measurements come from the author's own machine. These commands repeat the study and rebuild its tables:
 
 ```bash
 uv sync
