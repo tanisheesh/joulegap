@@ -5,9 +5,23 @@ pub fn pin(cpu: usize) -> bool {
     core_affinity::set_for_current(core_affinity::CoreId { id: cpu })
 }
 
+/// Try every CPU, then stay on the first one. Fails on the first CPU that cannot be used.
+///
+/// This runs before the measurement, so that `on_each` does not have to report a failure from
+/// inside the timed work.
+pub fn check_cpus(cpus: &[usize]) -> Result<(), String> {
+    for &cpu in cpus.iter().rev() {
+        if !pin(cpu) {
+            return Err(format!("cannot pin to CPU {cpu}"));
+        }
+    }
+    Ok(())
+}
+
 /// Call `work(worker_index)` on one thread per CPU and collect the results in order.
 ///
 /// Threads are created and joined on every call, so their cost belongs to the measured work.
+/// `check_cpus` must have accepted the CPUs, because a failed pin is not reported here.
 /// With a single CPU the work runs on the calling thread, as sequential code would.
 pub fn on_each<T: Send>(cpus: &[usize], work: impl Fn(usize) -> T + Sync) -> Vec<T> {
     if cpus.len() == 1 {

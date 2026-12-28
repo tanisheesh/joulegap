@@ -48,9 +48,11 @@ impl Kernel for Triad {
                 .map(std::sync::Mutex::new)
                 .collect();
             on_each(&self.cpus, |worker| {
-                let mut part = parts[worker]
-                    .lock()
-                    .expect("no other worker takes this part");
+                // Rounding the part size up can leave the last workers without a part.
+                let Some(part) = parts.get(worker) else {
+                    return;
+                };
+                let mut part = part.lock().expect("no other worker takes this part");
                 let (a, (b, c)) = &mut *part;
                 for _ in 0..sweeps {
                     sweep(std::hint::black_box(a), b, c, 3.0);

@@ -20,9 +20,7 @@ fn main() -> ExitCode {
 
 fn serve(raw: &[String]) -> Result<(), String> {
     let args = args::parse(raw)?;
-    if !pool::pin(args.cpus[0]) {
-        return Err(format!("cannot pin to CPU {}", args.cpus[0]));
-    }
+    pool::check_cpus(&args.cpus)?;
     let mut kernel = prepare(&args)?;
     say(&format!("READY {}", std::process::id()))?;
     let mut line = String::new();

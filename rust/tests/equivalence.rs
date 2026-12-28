@@ -1,5 +1,7 @@
 //! Every variant of a workload must do the same work, or its energy cannot be compared.
 
+use std::process::Command;
+
 use joulegap_kernels::args::Args;
 use joulegap_kernels::{Size, prepare};
 
@@ -58,6 +60,25 @@ fn worker_count_does_not_change_the_answer() {
             }
         }
     }
+}
+
+#[test]
+fn triad_works_with_more_workers_than_parts() {
+    let expected = checksum("triad", "workers", Size::Small, 1, &[0]);
+    // 16,384 elements in parts of 86 are 191 parts.
+    let actual = checksum("triad", "workers", Size::Small, 1, &[0; 192]);
+    assert_eq!(actual, expected);
+}
+
+#[test]
+fn an_unavailable_cpu_stops_the_program_before_it_is_ready() {
+    let output = Command::new(env!("CARGO_BIN_EXE_joulegap-kernels"))
+        .args(["triad", "workers", "small", "1", "0,63"])
+        .output()
+        .expect("the program starts");
+    assert_eq!(output.status.code(), Some(2));
+    assert!(output.stdout.is_empty());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("cannot pin to CPU 63"));
 }
 
 #[test]
