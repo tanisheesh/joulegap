@@ -19,7 +19,7 @@ What was read for this project, how much of it, and what it says that matters he
 | Diamond and Stoico, [Cost of Energy Monitoring](https://arxiv.org/abs/2604.26815) | Abstract, conclusion | Existing tools polling at 1 kHz added 0.25% to 46.75% time |
 | Rajput, [CodeGreen](https://arxiv.org/abs/2603.17924) | Abstract, conclusion | Function-level energy measurement for several languages already exists |
 
-`Silveira et al., Thread-Count Tuning for Carbon-Efficient Multicore HPC Applications (SSCAD 2026)` appears in RESEARCH.md as a search summary. Only its abstract could be reached, so it is not cited in the draft.
+`Silveira et al., Thread-Count Tuning for Carbon-Efficient Multicore HPC Applications (SSCAD 2026)` came up in a search. Only its abstract could be reached, so it is not cited in the draft.
 
 ## Searches on 2026-12-24
 

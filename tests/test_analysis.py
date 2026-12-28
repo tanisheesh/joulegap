@@ -183,7 +183,7 @@ def test_curve_fit_recovers_its_parameters() -> None:
 
 def test_report_writes_everything_and_model_beats_baseline(study: Path, tmp_path: Path) -> None:
     summary = build_report(study, tmp_path / "figures", 0.05, seed=1)
-    for name in ("runs.parquet", "comparisons.csv", "predictions.csv", "summary.json"):
+    for name in ("comparisons.csv", "predictions.csv", "summary.json"):
         assert (study / name).stat().st_size > 0
     for name in ("map.png", "predictor.png", "power-limit.png"):
         assert (tmp_path / "figures" / name).stat().st_size > 0

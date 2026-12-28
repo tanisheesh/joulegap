@@ -106,7 +106,6 @@ def build_report(folder: Path, figure_folder: Path, margin: float, seed: int) ->
     study = load_study(folder)
     attempts = load_attempts(folder)
     runs = usable(attempts)
-    attempts.write_parquet(folder / "runs.parquet")
     variation(runs).write_csv(folder / "variation.csv", float_precision=5)
     exclusions(attempts).write_csv(folder / "exclusions.csv")
 
